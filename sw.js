@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dougie-cup-pwa-v6';
+const CACHE_NAME = 'dougie-cup-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -22,23 +22,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Stale-while-revalidate: instant offline-ready launch + silent background updates
+// Network-first for HTML so updates appear immediately when online; cache-first for icons/manifest
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request).then((resp) => {
-        if (resp && resp.status === 200 && resp.type === 'basic') {
+  const isHtml = event.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  if (isHtml) {
+    event.respondWith(
+      fetch(event.request).then((resp) => {
+        if (resp && resp.status === 200) {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return resp;
-      }).catch(() => cached);
+      }).catch(() => caches.match(event.request) || caches.match('./index.html'))
+    );
+    return;
+  }
 
-      return cached || networkFetch;
-    })
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request).then((resp) => {
+      if (resp && resp.status === 200 && resp.type === 'basic') {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      }
+      return resp;
+    }))
   );
 });

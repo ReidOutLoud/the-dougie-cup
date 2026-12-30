@@ -1039,9 +1039,12 @@
       justify-content: flex-start;
       gap: 0.42em;
     }
-    .title-headline { font-size: 1.95em; }
-    .controls-row { gap: 0.45em; margin: 0.3em 0 0.2em; }
+    .title-headline { font-size: 1.85em; }
+    .controls-row { gap: 0.45em; margin: 0.25em 0 0.15em; }
     .modal-card { margin: auto 0; padding: 0.85em 1.1em; }
+    .bracket-col { gap: 0.45em; }
+    .match-row { padding: 0.3em 0.65em; font-size: 0.78em; }
+    .ticket-card { padding: 0.5em 1.1em; gap: 1.2em; }
   }
 </style>
 </head>
@@ -5367,26 +5370,26 @@
     };
 
     if (isFinalsWin) {
-      addBtn('🏆 PLAY NEW CUP', 'cta-gold', () => {
+      addBtn('🏆 NEW CUP', 'cta-gold', () => {
         createPlayoffBracket(ui.selectedTeamId);
         showBracketScreen();
       });
-      addBtn('MAIN MENU', 'cta-secondary', returnToMenu);
+      addBtn('MENU', 'cta-secondary', returnToMenu);
     } else if (isPlayoffAdvance) {
-      addBtn('VIEW BRACKET →', 'cta-gold', () => {
+      addBtn('BRACKET →', 'cta-gold', () => {
         advancePlayoffRound(match.scoreHome, match.scoreAway);
         showBracketScreen();
       });
-      addBtn('MAIN MENU', 'cta-secondary', returnToMenu);
+      addBtn('MENU', 'cta-secondary', returnToMenu);
     } else if (match.isPlayoff && !playerWon) {
-      addBtn('🔥 REMATCH!', 'cta-gold', launchActivePlayoffGame);
-      addBtn('MAIN MENU', 'cta-secondary', returnToMenu);
+      addBtn('🔥 REMATCH', 'cta-gold', launchActivePlayoffGame);
+      addBtn('MENU', 'cta-secondary', returnToMenu);
     } else {
-      addBtn('⚡ REMATCH!', 'cta-gold', () => {
+      addBtn('⚡ REMATCH', 'cta-gold', () => {
         setScreen('play');
         startMatch(match.homeTeam, match.awayTeam, match.arena, { isDemo: false, isPlayoff: false, roundLabel: 'QUICK MATCH' });
       });
-      addBtn('MAIN MENU', 'cta-secondary', returnToMenu);
+      addBtn('MENU', 'cta-secondary', returnToMenu);
     }
 
     setScreen('result');
