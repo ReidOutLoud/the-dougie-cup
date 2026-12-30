@@ -1,0 +1,12 @@
+name = "dougie-cup-mp"
+main = "src/index.js"
+compatibility_date = "2025-10-01"
+
+[durable_objects]
+bindings = [
+  { name = "HOCKEY_ROOM", class_name = "HockeyRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HockeyRoom"]
