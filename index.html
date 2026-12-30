@@ -836,43 +836,43 @@
 
   #touch-stick-zone {
     position: absolute;
-    left: 0;
-    top: 14%;
+    right: 0;
+    top: 15%;
     width: 52%;
-    height: 86%;
+    height: 85%;
     pointer-events: auto;
     touch-action: none;
   }
   .touch-stick-hint {
     position: absolute;
-    left: max(22px, 4.5%);
-    bottom: max(18px, 6%);
-    width: 86px;
-    height: 86px;
+    right: max(12px, 2.2%);
+    bottom: max(10px, 3.2%);
+    width: 68px;
+    height: 68px;
     border-radius: 50%;
-    border: 2px dashed rgba(255, 255, 255, 0.24);
+    border: 2px dashed rgba(255, 255, 255, 0.28);
     background: rgba(15, 23, 42, 0.22);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 900;
     letter-spacing: 0.08em;
-    color: rgba(226, 232, 240, 0.55);
+    color: rgba(226, 232, 240, 0.6);
     pointer-events: none;
     transition: opacity 0.15s;
   }
   .touch-stick-hint.hidden-hint { opacity: 0; }
   .touch-stick-base {
     position: absolute;
-    width: 104px;
-    height: 104px;
-    margin-left: -52px;
-    margin-top: -52px;
+    width: 88px;
+    height: 88px;
+    margin-left: -44px;
+    margin-top: -44px;
     border-radius: 50%;
-    background: rgba(15, 23, 42, 0.42);
-    border: 2.5px solid rgba(250, 204, 21, 0.65);
-    box-shadow: 0 0 20px rgba(250, 204, 21, 0.25);
+    background: rgba(15, 23, 42, 0.3);
+    border: 2px solid rgba(250, 204, 21, 0.58);
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.2);
     pointer-events: none;
     display: none;
   }
@@ -881,23 +881,23 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 44px;
-    height: 44px;
-    margin-left: -22px;
-    margin-top: -22px;
+    width: 36px;
+    height: 36px;
+    margin-left: -18px;
+    margin-top: -18px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 70%, #b45309);
-    border: 2px solid #fff;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    background: radial-gradient(circle at 35% 30%, rgba(254, 240, 138, 0.92), rgba(245, 158, 11, 0.85) 70%, rgba(180, 83, 9, 0.85));
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
   }
 
   .touch-action-pad {
     position: absolute;
-    right: max(18px, 3.2%);
-    bottom: max(16px, 5.5%);
+    left: max(10px, 1.8%);
+    bottom: max(10px, 3.2%);
     display: flex;
     align-items: flex-end;
-    gap: 14px;
+    gap: 10px;
     pointer-events: none;
   }
   .touch-btn {
@@ -905,7 +905,7 @@
     pointer-events: auto;
     touch-action: none;
     border-radius: 50%;
-    border: 2.5px solid rgba(255, 255, 255, 0.65);
+    border: 2px solid rgba(255, 255, 255, 0.55);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -913,34 +913,35 @@
     font-family: inherit;
     font-weight: 900;
     color: #fff;
-    text-shadow: 0 2px 5px rgba(0,0,0,0.7);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.55), inset 0 2px 0 rgba(255,255,255,0.45);
-    transition: transform 0.08s, filter 0.1s;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.7);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45), inset 0 1.5px 0 rgba(255,255,255,0.4);
+    opacity: 0.78;
+    transition: transform 0.08s, filter 0.1s, opacity 0.1s;
     cursor: pointer;
   }
-  .touch-btn.pressed { transform: scale(0.92); filter: brightness(1.18); }
-  #btn-touch-pass {
-    width: 66px;
-    height: 66px;
-    font-size: 11px;
-    background: radial-gradient(circle at 35% 28%, rgba(56, 189, 248, 0.92), rgba(29, 78, 216, 0.88));
-    margin-bottom: 6px;
-  }
+  .touch-btn.pressed { transform: scale(0.92); filter: brightness(1.18); opacity: 0.98; }
   #btn-touch-shoot {
-    width: 84px;
-    height: 84px;
-    font-size: 12px;
-    background: radial-gradient(circle at 35% 28%, rgba(251, 191, 36, 0.95), rgba(234, 88, 12, 0.92));
+    width: 68px;
+    height: 68px;
+    font-size: 10px;
+    background: radial-gradient(circle at 35% 28%, rgba(251, 191, 36, 0.92), rgba(234, 88, 12, 0.88));
     color: #111827;
     text-shadow: none;
   }
-  .touch-btn-ico { font-size: 1.65em; line-height: 1; }
-  .touch-btn-lbl { font-size: 0.9em; letter-spacing: 0.04em; margin-top: 2px; }
+  #btn-touch-pass {
+    width: 54px;
+    height: 54px;
+    font-size: 9px;
+    background: radial-gradient(circle at 35% 28%, rgba(56, 189, 248, 0.9), rgba(29, 78, 216, 0.86));
+    margin-bottom: 4px;
+  }
+  .touch-btn-ico { font-size: 1.55em; line-height: 1; }
+  .touch-btn-lbl { font-size: 0.88em; letter-spacing: 0.03em; margin-top: 1px; }
   .touch-charge-svg {
     position: absolute;
-    inset: -7px;
-    width: calc(100% + 14px);
-    height: calc(100% + 14px);
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
     transform: rotate(-90deg);
     pointer-events: none;
   }
@@ -1060,8 +1061,8 @@
           <span><span class="kbd">M</span>Mute</span>
         </div>
         <div class="controls-legend touch-legend">
-          <span>🕹️ <strong>Left Thumb:</strong> Skate</span>
-          <span>🔥 <strong>Right Big Button:</strong> Hold Shoot · Tap Check</span>
+          <span>🕹️ <strong>Right Thumb:</strong> Skate</span>
+          <span>🔥 <strong>Left Big Button:</strong> Hold Shoot · Tap Check</span>
           <span>🏒 <strong>Blue Button:</strong> Pass / Switch</span>
         </div>
       </div>
@@ -1199,10 +1200,6 @@
         </div>
       </div>
       <div class="touch-action-pad">
-        <button id="btn-touch-pass" class="touch-btn" type="button">
-          <span class="touch-btn-ico" id="touch-pass-ico">🏒</span>
-          <span class="touch-btn-lbl" id="touch-pass-lbl">PASS</span>
-        </button>
         <button id="btn-touch-shoot" class="touch-btn" type="button">
           <svg class="touch-charge-svg" viewBox="0 0 100 100">
             <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5"></circle>
@@ -1210,6 +1207,10 @@
           </svg>
           <span class="touch-btn-ico" id="touch-shoot-ico">🔥</span>
           <span class="touch-btn-lbl" id="touch-shoot-lbl">SHOOT</span>
+        </button>
+        <button id="btn-touch-pass" class="touch-btn" type="button">
+          <span class="touch-btn-ico" id="touch-pass-ico">🏒</span>
+          <span class="touch-btn-lbl" id="touch-pass-lbl">PASS</span>
         </button>
       </div>
     </div>
@@ -1372,33 +1373,33 @@
 
   const DIFFS = {
     rookie: {
-      cpuSpd: 0.54, plrSpd: 1.12,
-      cpuShoot: 0.006, cpuShootDist: 360, cpuShootMin: 0.20, cpuShootMax: 0.50, cpuAim: 0.36,
-      cpuCheck: 0.003, cpuSteal: 0.006, plrSteal: 0.22,
+      cpuSpd: 0.72, plrSpd: 1.12,
+      cpuShoot: 0.018, cpuShootDist: 410, cpuShootMin: 0.28, cpuShootMax: 0.62, cpuAim: 0.44,
+      cpuCheck: 0.010, cpuSteal: 0.022, plrSteal: 0.22, cpuPass: 0.008,
       doubleTeam: false, cpuGrabsPU: false, plrReach: 26,
-      cpuGoalieSpd: 105, cpuGoalieErr: 48, cpuGoalieTrackX: RINK.cx - 40,
-      plrGoalieSpd: 384, plrGoalieErr: 3,
-      plrAimAssist: 0.58, openSideAim: true,
+      cpuGoalieSpd: 145, cpuGoalieErr: 38, cpuGoalieTrackX: RINK.cx - 80,
+      plrGoalieSpd: 360, plrGoalieErr: 6,
+      plrAimAssist: 0.56, openSideAim: true, cpuOpenAim: false,
       puInterval: 7.4, puColiseum: 5.6
     },
     pro: {
-      cpuSpd: 0.90, plrSpd: 1.06,
-      cpuShoot: 0.028, cpuShootDist: 440, cpuShootMin: 0.40, cpuShootMax: 0.85, cpuAim: 0.58,
-      cpuCheck: 0.025, cpuSteal: 0.055, plrSteal: 0.16,
+      cpuSpd: 0.96, plrSpd: 1.06,
+      cpuShoot: 0.044, cpuShootDist: 460, cpuShootMin: 0.48, cpuShootMax: 0.88, cpuAim: 0.68,
+      cpuCheck: 0.032, cpuSteal: 0.075, plrSteal: 0.16, cpuPass: 0.024,
       doubleTeam: true, cpuGrabsPU: true, plrReach: 20,
-      cpuGoalieSpd: 270, cpuGoalieErr: 15, cpuGoalieTrackX: RINK.x,
-      plrGoalieSpd: 282, plrGoalieErr: 13,
-      plrAimAssist: 0.24, openSideAim: false,
+      cpuGoalieSpd: 278, cpuGoalieErr: 14, cpuGoalieTrackX: RINK.x,
+      plrGoalieSpd: 275, plrGoalieErr: 14,
+      plrAimAssist: 0.24, openSideAim: false, cpuOpenAim: true,
       puInterval: 9.8, puColiseum: 7.2
     },
     allstar: {
-      cpuSpd: 1.04, plrSpd: 1.0,
-      cpuShoot: 0.044, cpuShootDist: 480, cpuShootMin: 0.55, cpuShootMax: 1.0, cpuAim: 0.78,
-      cpuCheck: 0.042, cpuSteal: 0.09, plrSteal: 0.13,
+      cpuSpd: 1.08, plrSpd: 1.0,
+      cpuShoot: 0.068, cpuShootDist: 500, cpuShootMin: 0.62, cpuShootMax: 1.0, cpuAim: 0.84,
+      cpuCheck: 0.055, cpuSteal: 0.11, plrSteal: 0.13, cpuPass: 0.038,
       doubleTeam: true, cpuGrabsPU: true, plrReach: 20,
-      cpuGoalieSpd: 342, cpuGoalieErr: 7, cpuGoalieTrackX: RINK.x,
-      plrGoalieSpd: 270, plrGoalieErr: 15,
-      plrAimAssist: 0.16, openSideAim: false,
+      cpuGoalieSpd: 348, cpuGoalieErr: 6, cpuGoalieTrackX: RINK.x,
+      plrGoalieSpd: 265, plrGoalieErr: 16,
+      plrAimAssist: 0.16, openSideAim: false, cpuOpenAim: true,
       puInterval: 9.8, puColiseum: 7.2
     }
   };
@@ -2352,6 +2353,11 @@
           fireballTimer: 0,
           turboTimer: 0,
           aiPassTimer: 0,
+          aiHoldTimer: 0,
+          stuckTimer: 0,
+          unstuckTimer: 0,
+          unstuckAng: 0,
+          laneSign: role === 1 ? -1 : 1,
           pickupCd: 0
         });
       }
@@ -2619,7 +2625,7 @@
     const passBtn = document.getElementById('btn-touch-pass');
     if (!zone || !shootBtn || !passBtn) return;
 
-    const maxR = 44;
+    const maxR = 36;
 
     zone.addEventListener('touchstart', (e) => {
       e.preventDefault();
@@ -2802,7 +2808,11 @@
       // Gently aim toward the OPEN side of the net away from opponent goalie!
       targetY = oppGoalie.y > RINK.cy ? (GOAL_TOP + 34) : (GOAL_BOTTOM - 34);
     } else if (!isHuman) {
-      targetY = RINK.cy + (Math.random() - 0.5) * (GOAL_H - 44);
+      if (d.cpuOpenAim && Math.random() < 0.72) {
+        targetY = oppGoalie.y > RINK.cy ? (GOAL_TOP + 28) : (GOAL_BOTTOM - 28);
+      } else {
+        targetY = RINK.cy + (Math.random() - 0.5) * (GOAL_H - 44);
+      }
     }
 
     let aimAngle = skater.angle;
@@ -3176,6 +3186,10 @@
         if (isHuman) {
           const inp = getPlayerInputDir();
           ix = inp.ix; iy = inp.iy;
+        } else if (s.unstuckTimer > 0) {
+          s.unstuckTimer = Math.max(0, s.unstuckTimer - dt);
+          ix = Math.cos(s.unstuckAng);
+          iy = Math.sin(s.unstuckAng);
         } else {
           const ai = computeSkaterAI(s, d, closestCpu, secondCpu, closestHome, dt);
           ix = ai.ix; iy = ai.iy;
@@ -3216,11 +3230,38 @@
         s.vy = (s.vy / spd) * maxSpd;
       }
 
+      const preX = s.x, preY = s.y;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
 
       // Keep inside rounded rink
       constrainCircleToRink(s, false);
+
+      // AI Stuck Detector: if trying to move but barely moving for 0.35s, break free toward open ice!
+      if (!isHuman && s.stunTimer <= 0 && s.checkTimer <= 0 && s.unstuckTimer <= 0) {
+        const moved = Math.hypot(s.x - preX, s.y - preY) / Math.max(dt, 0.001);
+        if ((ix !== 0 || iy !== 0) && moved < 42) {
+          s.stuckTimer += dt;
+          if (s.stuckTimer > 0.35) {
+            s.stuckTimer = 0;
+            s.unstuckTimer = 0.52;
+            const toCenter = Math.atan2(RINK.cy - s.y, RINK.cx - s.x);
+            s.unstuckAng = toCenter + (Math.random() - 0.5) * 1.1;
+            s.laneSign *= -1;
+            if (p.carrier === s) {
+              // Dump/shoot or pass to break out of board pin!
+              const mates = match.skaters.filter(m => m.side === s.side && m !== s && m.stunTimer <= 0);
+              if (mates.length > 0 && Math.random() < 0.65) {
+                passPuckTo(s, mates[0], false);
+              } else {
+                fireShot(s, 0.55, false);
+              }
+            }
+          }
+        } else {
+          s.stuckTimer = Math.max(0, s.stuckTimer - dt * 2);
+        }
+      }
 
       // Skate blade marks & Turbo flames
       if (spd > 180 && Math.random() < 0.45) {
@@ -3360,84 +3401,165 @@
 
     // 1. If THIS AI skater carries the puck
     if (p.carrier === s) {
-      // Friendly AI teammate quickly passes back to the human player (~0.45s)
+      s.aiHoldTimer += dt;
+
+      // Friendly AI teammate quickly passes back to the human player (~0.42s)
       if (isHome && !match.isDemo) {
         s.aiPassTimer += dt;
         const human = match.skaters[match.activeSkaterIdx];
-        if (s.aiPassTimer >= 0.45 && human && human !== s && human.stunTimer <= 0) {
+        if (s.aiPassTimer >= 0.42 && human && human !== s && human.stunTimer <= 0) {
           s.aiPassTimer = 0;
+          s.aiHoldTimer = 0;
           passPuckTo(s, human, false);
           return { ix: 0, iy: 0 };
         }
       }
-      // Skate toward opponent net
-      const tx = oppNetX - attackDir * 110;
-      const ty = RINK.cy + (s.y > RINK.cy ? -35 : 35);
-      const dx = tx - s.x, dy = ty - s.y;
+
       const distToGoal = Math.hypot(oppNetX - s.x, RINK.cy - s.y);
 
-      const shootChance60 = match.isDemo ? 0.025 : d.cpuShoot;
-      const shootDist = match.isDemo ? 400 : d.cpuShootDist;
-      const shootProb = 1 - Math.pow(1 - shootChance60, dt * 60);
-      if (distToGoal < shootDist && Math.random() < shootProb) {
-        const frac = d.cpuShootMin + Math.random() * (d.cpuShootMax - d.cpuShootMin);
-        fireShot(s, frac, false);
+      // Smart CPU-to-CPU passing when pressured or when a teammate is open closer to the net
+      if (!isHome || match.isDemo) {
+        let pressured = false;
+        for (const opp of match.skaters) {
+          if (opp.side !== s.side && opp.stunTimer <= 0 && Math.hypot(opp.x - s.x, opp.y - s.y) < 88) {
+            pressured = true;
+            break;
+          }
+        }
+        const passChance60 = match.isDemo ? 0.02 : (d.cpuPass || 0.015);
+        const passProb = 1 - Math.pow(1 - (pressured ? passChance60 * 3.2 : passChance60), dt * 60);
+        if (s.aiHoldTimer > 0.35 && Math.random() < passProb) {
+          const openMate = match.skaters
+            .filter(m => m.side === s.side && m !== s && m.stunTimer <= 0)
+            .sort((a, b) => Math.hypot(oppNetX - a.x, RINK.cy - a.y) - Math.hypot(oppNetX - b.x, RINK.cy - b.y))[0];
+          if (openMate) {
+            const mateDistGoal = Math.hypot(oppNetX - openMate.x, RINK.cy - openMate.y);
+            if (pressured || mateDistGoal + 55 < distToGoal) {
+              s.aiHoldTimer = 0;
+              passPuckTo(s, openMate, false);
+              return { ix: 0, iy: 0 };
+            }
+          }
+        }
       }
+
+      // Shoot decisively in the slot (or when holding too long in offensive zone)
+      const shootChance60 = match.isDemo ? 0.035 : d.cpuShoot;
+      const shootDist = match.isDemo ? 420 : d.cpuShootDist;
+      const inHighSlot = distToGoal < 215 && Math.abs(s.y - RINK.cy) < 115;
+      const shootProb = 1 - Math.pow(1 - (inHighSlot ? shootChance60 * 3.5 : shootChance60), dt * 60);
+      if ((distToGoal < shootDist && Math.random() < shootProb) || (distToGoal < 290 && s.aiHoldTimer > 1.7)) {
+        const frac = d.cpuShootMin + Math.random() * (d.cpuShootMax - d.cpuShootMin);
+        s.aiHoldTimer = 0;
+        fireShot(s, frac, false);
+        return { ix: 0, iy: 0 };
+      }
+
+      // Drive smoothly into the slot along a stable lane (no center-line oscillation!)
+      const tx = oppNetX - attackDir * 145;
+      const ty = RINK.cy + s.laneSign * 64;
+      let dx = tx - s.x, dy = ty - s.y;
       const len = Math.hypot(dx, dy) || 1;
-      return { ix: dx / len, iy: dy / len };
+      dx /= len; dy /= len;
+
+      // Soft dodge around any defender directly ahead
+      for (const opp of match.skaters) {
+        if (opp.side === s.side || opp.stunTimer > 0) continue;
+        const odx = opp.x - s.x, ody = opp.y - s.y;
+        const odist = Math.hypot(odx, ody);
+        if (odist > 1 && odist < 105) {
+          const forwardDot = (odx / odist) * dx + (ody / odist) * dy;
+          if (forwardDot > 0.35) {
+            const sideSign = (odx * dy - ody * dx) >= 0 ? 1 : -1;
+            dx += (-dy * sideSign) * 0.85;
+            dy += (dx * sideSign) * 0.85;
+            const nlen = Math.hypot(dx, dy) || 1;
+            dx /= nlen; dy /= nlen;
+            break;
+          }
+        }
+      }
+      return { ix: dx, iy: dy };
     }
+
+    s.aiHoldTimer = 0;
 
     // 2. Teammate AI (Home side during real match)
     if (isHome && !match.isDemo) {
+      const human = match.skaters[match.activeSkaterIdx];
+      const distPuck = Math.hypot(p.x - s.x, p.y - s.y);
+      const humanDistPuck = human ? Math.hypot(p.x - human.x, p.y - human.y) : Infinity;
+
+      // Hustle for nearby loose/opponent puck if closer than the human player!
+      if ((!p.carrier || p.carrier.side === 1) && distPuck < 210 && distPuck + 30 < humanDistPuck) {
+        if (p.carrier && p.carrier.side === 1 && distPuck < 75 && s.checkCd <= 0 && Math.random() < 0.04) {
+          s.angle = Math.atan2(p.carrier.y - s.y, p.carrier.x - s.x);
+          tryBodyCheck(s);
+        }
+        return steerTo(s, p.x, p.y, 10);
+      }
+
       if (s.role === 2) {
         // Defenseman stays between puck and player's net
-        const tx = Math.max(RINK.x + 110, Math.min(RINK.cx + 40, (ownNetX + p.x) * 0.45));
+        const tx = Math.max(RINK.x + 115, Math.min(RINK.cx + 60, (ownNetX + p.x) * 0.48));
         const ty = RINK.cy + (p.y - RINK.cy) * 0.55;
-        return steerTo(s, tx, ty, 24);
+        return steerTo(s, tx, ty, 20);
       } else {
-        // Offensive wing skates into open lane opposite the puck's Y
-        const tx = Math.min(RINK.x + RINK.w - 150, Math.max(RINK.cx - 40, p.x + 135));
-        const ty = p.y > RINK.cy ? (RINK.cy - 125) : (RINK.cy + 125);
-        return steerTo(s, tx, ty, 28);
+        // Offensive wing skates into open one-timer lane opposite the puck's Y
+        const tx = Math.min(RINK.x + RINK.w - 145, Math.max(RINK.cx - 30, p.x + 150));
+        const ty = p.y > RINK.cy ? (RINK.cy - 118) : (RINK.cy + 118);
+        return steerTo(s, tx, ty, 24);
       }
     }
 
     // 3. CPU Opponent AI (or Demo AI)
     const isPrimaryChaser = isHome ? (s === closestHome) : (s === closestCpu);
-    const isSecondPress = !isHome && d.doubleTeam && s === secondCpu && Math.hypot(s.x - p.x, s.y - p.y) < 230;
+    const isSecondPress = !isHome && d.doubleTeam && s === secondCpu && Math.hypot(s.x - p.x, s.y - p.y) < 260;
 
     // Grab nearby power-up if allowed
-    if (d.cpuGrabsPU && match.powerups.length > 0 && !isPrimaryChaser) {
+    if ((d.cpuGrabsPU || match.isDemo) && match.powerups.length > 0 && !isPrimaryChaser) {
       const pu = match.powerups[0];
-      if (Math.hypot(s.x - pu.x, s.y - pu.y) < 240) {
+      if (Math.hypot(s.x - pu.x, s.y - pu.y) < 280) {
         return steerTo(s, pu.x, pu.y, 10);
       }
     }
 
     if (isPrimaryChaser || isSecondPress) {
-      // Consider body checking carrier
+      // Consider body checking opponent carrier
       if (p.carrier && p.carrier.side !== s.side) {
         const distC = Math.hypot(p.carrier.x - s.x, p.carrier.y - s.y);
-        const checkProb = 1 - Math.pow(1 - (match.isDemo ? 0.015 : d.cpuCheck), dt * 60);
-        if (distC < 88 && s.checkCd <= 0 && Math.random() < checkProb) {
+        const checkProb = 1 - Math.pow(1 - (match.isDemo ? 0.02 : d.cpuCheck), dt * 60);
+        if (distC < 94 && s.checkCd <= 0 && Math.random() < checkProb) {
           s.angle = Math.atan2(p.carrier.y - s.y, p.carrier.x - s.x);
           tryBodyCheck(s);
         }
       }
-      return steerTo(s, p.x, p.y, 8);
+      // Lead loose pucks slightly so CPU intercepts cleanly instead of trailing behind
+      const leadX = p.carrier ? p.x : Math.max(RINK.x + 40, Math.min(RINK.x + RINK.w - 40, p.x + p.vx * 0.16));
+      const leadY = p.carrier ? p.y : Math.max(RINK.y + 40, Math.min(RINK.y + RINK.h - 40, p.y + p.vy * 0.16));
+      return steerTo(s, leadX, leadY, 6);
     }
 
-    // Support roles for non-chasing CPU skaters
+    // Support roles for non-chasing CPU skaters (get open for passes / defend slot)
+    if (p.carrier && p.carrier.side === s.side) {
+      // Team has possession: jump into an open offensive passing lane!
+      const tx = isHome
+        ? Math.min(RINK.x + RINK.w - 150, Math.max(RINK.cx, p.x + 155))
+        : Math.max(RINK.x + 150, Math.min(RINK.cx, p.x - 155));
+      const ty = p.y > RINK.cy ? (RINK.cy - 118) : (RINK.cy + 118);
+      return steerTo(s, tx, ty, 22);
+    }
+
     if (s.role === 2) {
       const tx = isHome
         ? Math.max(RINK.x + 120, Math.min(RINK.cx, (ownNetX + p.x) * 0.45))
         : Math.min(RINK.x + RINK.w - 120, Math.max(RINK.cx, (ownNetX + p.x) * 0.55));
-      const ty = RINK.cy + (p.y - RINK.cy) * 0.5;
-      return steerTo(s, tx, ty, 24);
+      const ty = RINK.cy + (p.y - RINK.cy) * 0.55;
+      return steerTo(s, tx, ty, 20);
     } else {
-      const tx = isHome ? Math.min(RINK.x + RINK.w - 170, p.x + 110) : Math.max(RINK.x + 170, p.x - 110);
+      const tx = isHome ? Math.min(RINK.x + RINK.w - 165, p.x + 120) : Math.max(RINK.x + 165, p.x - 120);
       const ty = p.y > RINK.cy ? RINK.cy - 120 : RINK.cy + 120;
-      return steerTo(s, tx, ty, 26);
+      return steerTo(s, tx, ty, 22);
     }
   }
 
