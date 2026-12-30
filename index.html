@@ -1178,13 +1178,20 @@
     font-weight: 900;
   }
   #screen-gate {
-    z-index: 95;
-    background: rgba(7, 11, 20, 0.94);
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    font-size: 16px;
+    background: radial-gradient(circle at 50% 35%, rgba(17, 28, 51, 0.96) 0%, rgba(7, 11, 20, 0.98) 82%);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
+    padding: 20px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
   .gate-card {
-    width: min(380px, 90%);
+    width: min(360px, 92%);
     margin: auto 0;
     background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(9, 13, 24, 0.98));
     border: 2px solid rgba(250, 204, 21, 0.45);
@@ -1242,16 +1249,6 @@
 <div id="viewport">
   <div id="stage">
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
-
-    <!-- PASSWORD GATE -->
-    <div id="screen-gate" class="overlay">
-      <form class="gate-card" id="gate-form" autocomplete="off">
-        <div class="gate-title">🏆 THE DOUGIE CUP</div>
-        <input id="gate-input" class="gate-input" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" />
-        <div class="gate-err" id="gate-err"></div>
-        <button id="btn-gate-enter" class="cta-gold" type="submit" style="width:100%;">🔓 ENTER</button>
-      </form>
-    </div>
 
     <!-- TITLE / TEAM SELECT SCREEN -->
     <div id="screen-title" class="overlay hidden">
@@ -1559,6 +1556,16 @@
 <div id="rotate-overlay">
   <div class="rotate-icon">📱</div>
   <div class="rotate-title">TURN SIDEWAYS</div>
+</div>
+
+<!-- PASSWORD GATE (above rotate overlay so typing works vertically on phones) -->
+<div id="screen-gate" class="overlay">
+  <form class="gate-card" id="gate-form" autocomplete="off">
+    <div class="gate-title">🏆 THE DOUGIE CUP</div>
+    <input id="gate-input" class="gate-input" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" />
+    <div class="gate-err" id="gate-err"></div>
+    <button id="btn-gate-enter" class="cta-gold" type="submit" style="width:100%;">🔓 ENTER</button>
+  </form>
 </div>
 
 <!-- iOS INSTALL TIP -->
