@@ -1178,8 +1178,8 @@
       <div class="top-right-bar">
         <button id="btn-hud-music" class="btn-pill btn-icon" title="Toggle Music (N)">🎵</button>
         <button id="btn-hud-sound" class="btn-pill btn-icon" title="Toggle Sound (M)">🔊</button>
-        <button id="btn-hud-pause" class="btn-pill btn-icon" title="Pause (P)">⏸</button>
-        <button id="btn-hud-menu" class="btn-pill">MENU</button>
+        <button id="btn-hud-settings" class="btn-pill btn-icon" title="Settings">⚙️</button>
+        <button id="btn-hud-pause" class="btn-pill" title="Pause (P)">⏸ PAUSE</button>
       </div>
       <div class="arena-pill" id="hud-arena-pill">VOLCANO DOME • <strong>🔥 Speed-Boost Strips</strong></div>
       <div class="goal-banner" id="goal-banner">
@@ -1188,15 +1188,16 @@
       </div>
     </div>
 
-    <!-- PAUSE MODAL -->
+    <!-- IN-GAME PAUSE MENU -->
     <div id="screen-pause" class="overlay hidden">
-      <div class="result-card" style="width:min(400px,85%);">
-        <div class="result-headline" style="font-size:2em;">GAME PAUSED</div>
+      <div class="result-card" style="width:min(420px,88%);">
+        <div class="result-headline" style="font-size:2em;">⏸ MATCH PAUSED</div>
+        <div id="pause-match-info" style="font-size:0.95em;font-weight:800;color:#cbd5e1;letter-spacing:0.04em;"></div>
         <div class="btn-row" style="flex-direction:column;width:100%;">
-          <button id="btn-pause-resume" class="cta-gold" style="width:100%;">RESUME GAME</button>
+          <button id="btn-pause-resume" class="cta-gold" style="width:100%;">▶ RESUME MATCH</button>
           <button id="btn-pause-settings" class="cta-secondary" style="width:100%;">⚙️ Settings &amp; Controls</button>
-          <button id="btn-pause-restart" class="cta-secondary" style="width:100%;">Restart Match</button>
-          <button id="btn-pause-menu" class="cta-secondary" style="width:100%;">Main Menu</button>
+          <button id="btn-pause-restart" class="cta-secondary" style="width:100%;">🔄 Restart Match</button>
+          <button id="btn-pause-menu" class="cta-secondary" style="width:100%;border-color:rgba(248,113,113,0.45);color:#fca5a5;">🚪 Quit to Main Menu</button>
         </div>
       </div>
     </div>
@@ -1216,8 +1217,8 @@
         <div class="settings-group">
           <span class="field-label">Touch Controls Layout (Switch Left / Right)</span>
           <div class="seg-group" id="set-side-toggle">
-            <button type="button" class="seg-btn active" data-side="right">🕹️ Right Skate · Left Buttons</button>
-            <button type="button" class="seg-btn" data-side="left">🕹️ Left Skate · Right Buttons</button>
+            <button type="button" class="seg-btn active" data-side="left">🕹️ Left Skate · Right Buttons</button>
+            <button type="button" class="seg-btn" data-side="right">🕹️ Right Skate · Left Buttons</button>
           </div>
         </div>
         <div class="settings-group">
@@ -1226,6 +1227,13 @@
             <button type="button" class="seg-btn active" data-vis="auto">Auto (Touch)</button>
             <button type="button" class="seg-btn" data-vis="on">Always On</button>
             <button type="button" class="seg-btn" data-vis="off">Off</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <span class="field-label">Audio</span>
+          <div class="btn-row" style="width:100%;">
+            <button type="button" id="btn-set-music" class="btn-pill" style="flex:1;">🎵 Music ON</button>
+            <button type="button" id="btn-set-sound" class="btn-pill" style="flex:1;">🔊 Sound ON</button>
           </div>
         </div>
         <div class="modal-actions">
@@ -2140,7 +2148,7 @@
   const ui = {
     mode: 'playoff',       // 'playoff' | 'quick'
     diff: 'rookie',        // 'rookie' | 'pro' | 'allstar'
-    touchSide: 'right',    // 'right' (right thumb skate) | 'left' (left thumb skate)
+    touchSide: 'left',     // 'left' (left thumb skate, default) | 'right' (right thumb skate)
     touchVis: 'auto',      // 'auto' | 'on' | 'off'
     settingsReturn: 'title',
     selectedTeamId: 'custom',
@@ -2189,7 +2197,7 @@
       }
       if (typeof saved.cupsWon === 'number' && saved.cupsWon > 0) cupsWon = saved.cupsWon;
       if (saved.diff && DIFFS[saved.diff]) ui.diff = saved.diff;
-      if (saved.touchSide === 'left' || saved.touchSide === 'right') ui.touchSide = saved.touchSide;
+      if (saved.touchSideV4 === 'left' || saved.touchSideV4 === 'right') ui.touchSide = saved.touchSideV4;
       if (saved.touchVis === 'auto' || saved.touchVis === 'on' || saved.touchVis === 'off') ui.touchVis = saved.touchVis;
     } catch (_) {}
   }
@@ -2198,7 +2206,7 @@
       localStorage.setItem('dougie_cup_v1', JSON.stringify({
         cupsWon,
         diff: ui.diff,
-        touchSide: ui.touchSide,
+        touchSideV4: ui.touchSide,
         touchVis: ui.touchVis,
         customTeam: {
           name: customTeam.name,
@@ -3058,7 +3066,7 @@
 
     updateAmbientFX(dt);
 
-    if (ui.screen === 'pause' || (ui.screen === 'settings' && ui.settingsReturn === 'pause')) return;
+    if (ui.screen === 'pause' || (ui.screen === 'settings' && ui.settingsReturn !== 'title')) return;
     if (ui.screen === 'result') {
       updateFireworks(dt);
       return;
@@ -4976,11 +4984,17 @@
     document.getElementById('screen-title').classList.toggle('hidden', name !== 'title');
     document.getElementById('screen-custom').classList.toggle('hidden', name !== 'custom');
     document.getElementById('screen-bracket').classList.toggle('hidden', name !== 'bracket');
-    const showHud = name === 'play' || name === 'pause' || (name === 'settings' && ui.settingsReturn === 'pause');
+    const showHud = name === 'play' || name === 'pause' || (name === 'settings' && ui.settingsReturn !== 'title');
     document.getElementById('hud').classList.toggle('hidden', !showHud);
     document.getElementById('screen-pause').classList.toggle('hidden', name !== 'pause');
     document.getElementById('screen-settings').classList.toggle('hidden', name !== 'settings');
     document.getElementById('screen-result').classList.toggle('hidden', name !== 'result');
+    if (name === 'pause') {
+      const info = document.getElementById('pause-match-info');
+      if (info && match.homeTeam && match.awayTeam) {
+        info.textContent = `${match.homeTeam.emoji} ${match.homeTeam.short} ${match.scoreHome} — ${match.scoreAway} ${match.awayTeam.short} ${match.awayTeam.emoji}  •  ${match.roundLabel}`;
+      }
+    }
     const tc = document.getElementById('touch-controls');
     if (tc) tc.classList.toggle('active', name === 'play');
     if (name !== 'play') clearAllInputs();
@@ -4993,6 +5007,8 @@
     const ts = document.getElementById('btn-title-sound');
     const hm = document.getElementById('btn-hud-music');
     const hs = document.getElementById('btn-hud-sound');
+    const sm = document.getElementById('btn-set-music');
+    const ss = document.getElementById('btn-set-sound');
     tm.textContent = mOn ? '🎵 Music ON' : '🎵 Music OFF';
     tm.classList.toggle('off', !mOn);
     ts.textContent = sOn ? '🔊 Sound ON' : '🔇 Sound OFF';
@@ -5001,6 +5017,8 @@
     hm.classList.toggle('off', !mOn);
     hs.textContent = sOn ? '🔊' : '🔇';
     hs.classList.toggle('off', !sOn);
+    if (sm) { sm.textContent = mOn ? '🎵 Music ON' : '🎵 Music OFF'; sm.classList.toggle('off', !mOn); }
+    if (ss) { ss.textContent = sOn ? '🔊 Sound ON' : '🔇 Sound OFF'; ss.classList.toggle('off', !sOn); }
   }
 
   function renderTeamGrid() {
@@ -5443,10 +5461,17 @@
     document.getElementById('btn-title-sound').addEventListener('click', toggleSound);
     document.getElementById('btn-hud-music').addEventListener('click', toggleMusic);
     document.getElementById('btn-hud-sound').addEventListener('click', toggleSound);
+    document.getElementById('btn-set-music').addEventListener('click', toggleMusic);
+    document.getElementById('btn-set-sound').addEventListener('click', toggleSound);
 
     // HUD, Pause & Settings buttons
     document.getElementById('btn-hud-pause').addEventListener('click', () => { AudioEngine.playClick(); setScreen('pause'); });
-    document.getElementById('btn-hud-menu').addEventListener('click', () => { AudioEngine.playClick(); returnToMenu(); });
+    document.getElementById('btn-hud-settings').addEventListener('click', () => {
+      AudioEngine.playClick();
+      ui.settingsReturn = 'play';
+      applySettings();
+      setScreen('settings');
+    });
     document.getElementById('btn-pause-resume').addEventListener('click', () => { AudioEngine.playClick(); setScreen('play'); });
     document.getElementById('btn-pause-settings').addEventListener('click', () => {
       AudioEngine.playClick();
