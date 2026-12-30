@@ -792,7 +792,7 @@
     <div id="screen-title" class="overlay">
       <div class="title-header">
         <div class="title-headline">🏆 THE DOUGIE CUP</div>
-        <div class="title-sub">ARENA HOCKEY LEAGUE • 8 GIANT STADIUMS</div>
+        <div class="title-sub">ARENA HOCKEY LEAGUE • 8 GIANT STADIUMS <span id="cups-won-badge" style="color:#fde047;margin-left:0.5em;display:none;"></span></div>
         <div class="controls-row">
           <div class="seg-group" id="mode-toggle">
             <button class="seg-btn active" data-mode="playoff">🏆 PLAYOFF CUP (8 TEAMS)</button>
@@ -1843,6 +1843,55 @@
   const particles = [];
   const popups = [];
   const fireworks = [];
+  const hats = [];
+
+  let cupsWon = 0;
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem('dougie_cup_v1');
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved.customTeam) {
+        const ct = saved.customTeam;
+        if (typeof ct.name === 'string' && ct.name.trim()) customTeam.name = ct.name.slice(0, 18);
+        if (typeof ct.short === 'string' && ct.short.trim()) customTeam.short = ct.short.slice(0, 8);
+        if (typeof ct.emoji === 'string') customTeam.emoji = ct.emoji;
+        if (typeof ct.primary === 'string') customTeam.primary = ct.primary;
+        if (typeof ct.secondary === 'string') customTeam.secondary = ct.secondary;
+        if (typeof ct.arenaId === 'string') customTeam.arenaId = ct.arenaId;
+        if (ct.skaterName) customTeam.roster[0].name = String(ct.skaterName).slice(0, 12).toUpperCase();
+        if (ct.jerseyNum) customTeam.roster[0].num = Math.max(1, Math.min(99, parseInt(ct.jerseyNum, 10) || 10));
+      }
+      if (typeof saved.cupsWon === 'number' && saved.cupsWon > 0) cupsWon = saved.cupsWon;
+    } catch (_) {}
+  }
+  function saveProfile() {
+    try {
+      localStorage.setItem('dougie_cup_v1', JSON.stringify({
+        cupsWon,
+        customTeam: {
+          name: customTeam.name,
+          short: customTeam.short,
+          emoji: customTeam.emoji,
+          primary: customTeam.primary,
+          secondary: customTeam.secondary,
+          arenaId: customTeam.arenaId,
+          skaterName: customTeam.roster[0].name,
+          jerseyNum: customTeam.roster[0].num
+        }
+      }));
+    } catch (_) {}
+  }
+  function updateCupsBadge() {
+    const el = document.getElementById('cups-won-badge');
+    if (!el) return;
+    if (cupsWon > 0) {
+      el.textContent = `• 🏆 CUPS WON: ${cupsWon}`;
+      el.style.display = 'inline';
+    } else {
+      el.style.display = 'none';
+    }
+  }
 
   let arenaTime = 0;
   let lightningTimer = 3.2;
@@ -1869,6 +1918,7 @@
     isOT: false,
     phase: 'play', // 'faceoff' | 'play' | 'goal' | 'over'
     phaseTimer: 0,
+    lastScoringSide: -1,
     activeSkaterIdx: 0,
     stats: { shots: 0, hits: 0, powerups: 0 },
     skaters: [],
@@ -1993,6 +2043,7 @@
     particles.length = 0;
     popups.length = 0;
     fireworks.length = 0;
+    hats.length = 0;
     goalLight.timer = 0;
     tidalDir = 1;
     tidalTimer = 7.0;
@@ -2025,6 +2076,7 @@
           team,
           name: info.name,
           num: info.num,
+          goals: 0,
           x: RINK.cx, y: RINK.cy,
           vx: 0, vy: 0,
           angle: side === 0 ? 0 : Math.PI,
@@ -2053,7 +2105,7 @@
     match.puck = {
       x: RINK.cx, y: RINK.cy, vx: 0, vy: 0, r: PUCK_R,
       carrier: null, lastTouchSide: -1, lastScorer: null,
-      fireball: false, trail: [], shootLock: 0
+      fireball: false, trail: [], shootLock: 0, hitPostTimer: 0
     };
   }
 
@@ -2240,6 +2292,13 @@
       spaceActionConsumed = false;
     }
     keys[e.code] = false;
+  });
+
+  window.addEventListener('blur', () => {
+    for (const k in keys) keys[k] = false;
+    spaceHoldTime = 0;
+    lastChargeTickStep = -1;
+    spaceActionConsumed = false;
   });
 
   window.addEventListener('pointerdown', () => AudioEngine.unlock(), { passive: true });
@@ -2466,10 +2525,26 @@
     if (match.phase === 'goal') {
       match.phaseTimer -= dt;
       crowdExcite = 1.0;
+      for (const s of match.skaters) {
+        if (s.side === match.lastScoringSide) {
+          s.angle += dt * 7.5;
+        }
+      }
+      for (let i = hats.length - 1; i >= 0; i--) {
+        const h = hats[i];
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.vx *= 0.96;
+        h.vy *= 0.96;
+        h.rot += h.vrot * dt;
+        h.life -= dt;
+        if (h.life <= 0) hats.splice(i, 1);
+      }
       updateParticlesAndPopups(dt);
       updatePuckSubstepped(dt * 0.35);
       if (match.phaseTimer <= 0) {
         showGoalBanner(false);
+        hats.length = 0;
         if (match.isOT && !match.isDemo) {
           finishMatch();
         } else {
@@ -2525,15 +2600,18 @@
     }
 
     // Spacebar shot charge
-    if (!match.isDemo && keys['Space'] && !spaceActionConsumed) {
+    if (!match.isDemo) {
       const active = match.skaters[match.activeSkaterIdx];
-      if (active && match.puck.carrier === active) {
+      if (keys['Space'] && !spaceActionConsumed && active && match.puck.carrier === active) {
         spaceHoldTime = Math.min(0.65, spaceHoldTime + dt);
         const step = Math.floor(spaceHoldTime / 0.13);
         if (step > lastChargeTickStep) {
           lastChargeTickStep = step;
           AudioEngine.playChargeTick(spaceHoldTime / 0.65);
         }
+      } else if (spaceHoldTime > 0 && (!active || match.puck.carrier !== active)) {
+        spaceHoldTime = 0;
+        lastChargeTickStep = -1;
       }
     }
 
@@ -2973,6 +3051,7 @@
     const p = match.puck;
     const d = DIFFS[ui.diff];
     if (p.shootLock > 0) p.shootLock = Math.max(0, p.shootLock - dt);
+    if (p.hitPostTimer > 0) p.hitPostTimer = Math.max(0, p.hitPostTimer - dt);
 
     // If carried, snap puck to stick tip
     if (p.carrier) {
@@ -2985,6 +3064,30 @@
         p.y = c.y + Math.sin(c.angle) * reach;
         p.vx = c.vx;
         p.vy = c.vy;
+
+        // Allow tucking/deking the puck into the OPPONENT'S open net!
+        if (match.phase === 'play' && p.y > GOAL_TOP + 6 && p.y < GOAL_BOTTOM - 6) {
+          if (c.side === 0 && p.x > RINK.x + RINK.w - 2) {
+            const g = match.goalies[1];
+            if (g.stunTimer > 0 || Math.hypot(p.x - g.x, p.y - g.y) >= p.r + g.r) {
+              p.carrier = null;
+              p.x = RINK.x + RINK.w + p.r;
+              p.vx = 240;
+              onGoalScored(0);
+              return;
+            }
+          } else if (c.side === 1 && p.x < RINK.x + 2) {
+            const g = match.goalies[0];
+            if (g.stunTimer > 0 || Math.hypot(p.x - g.x, p.y - g.y) >= p.r + g.r) {
+              p.carrier = null;
+              p.x = RINK.x - p.r;
+              p.vx = -240;
+              onGoalScored(1);
+              return;
+            }
+          }
+        }
+
         constrainCircleToRink(p, false);
         p.trail.length = 0;
         return;
@@ -3025,8 +3128,12 @@
           if (vn < 0) {
             p.vx -= 1.85 * vn * nx;
             p.vy -= 1.85 * vn * ny;
+            p.hitPostTimer = 0.65;
             spawnBurst(post.x, post.y, '#fde047', 10, 180);
-            if (!match.isDemo) AudioEngine.playPostPing();
+            if (!match.isDemo) {
+              AudioEngine.playPostPing();
+              addPopup(post.x, post.y - 22, '🔔 PING!', '#fde047');
+            }
           }
         }
       }
@@ -3054,11 +3161,16 @@
           p.y = g.y + ny * minD;
           const spd = Math.hypot(p.vx, p.vy);
           const bounceSpd = Math.max(240, spd * 0.65);
-          p.vx = nx * bounceSpd + (g.side === 0 ? 110 : -110);
+          // Always deflect outward away from the goalie's own net (no own-goal bounces!)
+          const outX = Math.max(190, Math.abs(nx) * bounceSpd + 90);
+          p.vx = g.side === 0 ? outX : -outX;
           p.vy = ny * bounceSpd + (Math.random() - 0.5) * 140;
           p.fireball = false;
           spawnBurst(p.x, p.y, '#e2e8f0', 8, 150);
-          if (!match.isDemo) AudioEngine.playSave();
+          if (!match.isDemo) {
+            AudioEngine.playSave();
+            if (spd > 440) addPopup(g.x, g.y - 32, '🧤 SAVE!', '#38bdf8');
+          }
         }
       }
 
@@ -3128,7 +3240,7 @@
     let bounce = isPuck ? (arenaId === 'lunar' ? 0.94 : (arenaId === 'cyber' ? 1.14 : 0.82)) : 0.25;
     let hitWall = false, hitCorner = false;
 
-    const inGoalY = isPuck && obj.y > GOAL_TOP + rad * 0.2 && obj.y < GOAL_BOTTOM - rad * 0.2;
+    const inGoalY = isPuck && obj.y >= GOAL_TOP && obj.y <= GOAL_BOTTOM;
 
     // 4 Corners
     if ((obj.x < minX || obj.x > maxX) && (obj.y < minY || obj.y > maxY)) {
@@ -3205,6 +3317,7 @@
     const p = match.puck;
     if (scoringSide === 0) match.scoreHome++;
     else match.scoreAway++;
+    match.lastScoringSide = scoringSide;
 
     goalLight.timer = 2.3;
     goalLight.side = scoringSide === 0 ? 1 : -1;
@@ -3223,8 +3336,29 @@
       const scorer = (p.lastScorer && p.lastScorer.side === scoringSide)
         ? p.lastScorer
         : match.skaters.find(s => s.side === scoringSide);
-      const title = match.isOT ? 'OT WINNER!!' : (p.fireball ? 'FIREBALL GOAL!!' : 'GOAL!!');
-      const sub = `${scorer.name} #${scorer.num} SCORES!`;
+      scorer.goals = (scorer.goals || 0) + 1;
+      const isHatTrick = scorer.goals === 3;
+      const title = match.isOT ? 'OT WINNER!!'
+        : isHatTrick ? '🎩 HAT TRICK!!'
+        : p.fireball ? 'FIREBALL GOAL!!'
+        : p.hitPostTimer > 0 ? '🔔 BAR DOWN GOAL!!'
+        : 'GOAL!!';
+      const sub = `${scorer.name} #${scorer.num} SCORES!${isHatTrick ? ' (3 GOALS!)' : ''}`;
+      if (isHatTrick) {
+        // Toss baseball caps onto the ice!
+        for (let i = 0; i < 18; i++) {
+          const fromTop = Math.random() < 0.5;
+          hats.push({
+            x: RINK.x + 80 + Math.random() * (RINK.w - 160),
+            y: fromTop ? RINK.y - 10 : RINK.y + RINK.h + 10,
+            vx: (Math.random() - 0.5) * 140,
+            vy: fromTop ? (140 + Math.random() * 190) : -(140 + Math.random() * 190),
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 9,
+            life: 2.35
+          });
+        }
+      }
       showGoalBanner(true, title, sub);
       AudioEngine.playGoalHorn(match.arena, scoringSide === 0);
       updateHUD();
@@ -3448,7 +3582,7 @@
     // 9. Puck & Trail
     drawPuck(ctx, match.puck);
 
-    // 10. Particles & Floating Popups
+    // 10. Particles, Hat-Trick Caps & Floating Popups
     for (const pt of particles) {
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color;
@@ -3457,6 +3591,19 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    if (hats.length > 0) {
+      ctx.font = '24px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const h of hats) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(h.rot);
+        ctx.fillText('🧢', 0, 0);
+        ctx.restore();
+      }
+    }
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -3470,6 +3617,22 @@
       ctx.fillText(po.text, po.x, po.y);
     }
     ctx.globalAlpha = 1;
+
+    // Faceoff callout
+    if (!match.isDemo && match.phase === 'faceoff' && ui.screen === 'play') {
+      const pulse = 1 + 0.08 * Math.sin(arenaTime * 18);
+      ctx.save();
+      ctx.translate(RINK.cx, RINK.cy - 92);
+      ctx.scale(pulse, pulse);
+      ctx.font = 'italic 900 32px "Segoe UI", system-ui, sans-serif';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(7, 11, 20, 0.9)';
+      const txt = match.phaseTimer < 0.25 ? '🏒 DROP THE PUCK!' : '🏒 FACEOFF!';
+      ctx.strokeText(txt, 0, 0);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    }
 
     // 11. Foreground Arena Weather / Lasers / Lightning
     drawArenaForegroundFX(ctx, arena);
@@ -4262,6 +4425,7 @@
     customTeam.secondary = draftCustom.secondary;
     customTeam.arenaId = document.getElementById('cust-arena').value;
     customTeam.roster[0] = { name: sName, num: numVal };
+    saveProfile();
 
     ui.selectedTeamId = 'custom';
     renderTeamGrid();
@@ -4398,6 +4562,9 @@
 
     const headEl = document.getElementById('res-headline');
     if (isFinalsWin) {
+      cupsWon++;
+      saveProfile();
+      updateCupsBadge();
       headEl.textContent = '🏆 DOUGIE CUP CHAMPIONS!! 🏆';
       AudioEngine.setMode('victory', match.arena, false);
     } else if (isPlayoffAdvance) {
@@ -4556,10 +4723,12 @@
   }
 
   // Boot
+  loadProfile();
   initStadiumProps();
   renderTeamGrid();
   populateQuickSelects();
   updateModeUI();
+  updateCupsBadge();
   bindUIEvents();
   previewTeamArena(customTeam);
   setScreen('title');
