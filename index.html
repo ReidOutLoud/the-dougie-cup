@@ -2564,6 +2564,10 @@
         mp.config = msg.config || mp.config;
         mp.series = msg.series || mp.series;
         renderMPLobby();
+        if (ui.screen === 'result' && match.isOnline) {
+          const seriesEl = document.getElementById('res-series');
+          if (seriesEl) seriesEl.textContent = `SERIES  ${mp.series.host} — ${mp.series.guest}`;
+        }
       } else if (msg.t === 'start_match') {
         mp.config = msg.config || mp.config;
         mp.series = msg.series || mp.series;
@@ -2580,35 +2584,49 @@
           powerupsEnabled: mp.config.powerups !== false
         });
       } else if (msg.t === 'in' && mp.role === 'host') {
-        mp.guestInput.ix = Number(msg.x) || 0;
-        mp.guestInput.iy = Number(msg.y) || 0;
+        let gx = Number(msg.x) || 0;
+        let gy = Number(msg.y) || 0;
+        const mag = Math.hypot(gx, gy);
+        if (mag > 1) { gx /= mag; gy /= mag; }
+        mp.guestInput.ix = gx;
+        mp.guestInput.iy = gy;
         mp.guestInput.shoot = !!msg.s;
         mp.guestInput.pass = !!msg.p;
       } else if (msg.t === 'st' && mp.role === 'guest') {
         mpApplyState(msg);
       } else if (msg.t === 'ev' && mp.role === 'guest') {
         mpHandleEvent(msg);
-      } else if (msg.t === 'match_end' && mp.role === 'guest') {
+      } else if (msg.t === 'match_end') {
         mp.series = msg.series || mp.series;
-        match.scoreHome = msg.scoreHome;
-        match.scoreAway = msg.scoreAway;
-        match.isOT = !!msg.isOT;
-        match.finalWinnerSide = msg.winner === 'host' ? 0 : 1;
-        if (msg.stats) match.stats = msg.stats;
-        match.phase = 'over';
-        AudioEngine.playBuzzer();
-        showResultScreen();
+        if (mp.role === 'guest') {
+          match.scoreHome = msg.scoreHome;
+          match.scoreAway = msg.scoreAway;
+          match.isOT = !!msg.isOT;
+          match.finalWinnerSide = msg.winner === 'host' ? 0 : 1;
+          if (msg.statsAway) match.statsAway = msg.statsAway;
+          else if (msg.stats) match.statsAway = msg.stats;
+          match.phase = 'over';
+          AudioEngine.playBuzzer();
+          showResultScreen();
+        } else if (ui.screen === 'result') {
+          const seriesEl = document.getElementById('res-series');
+          if (seriesEl) seriesEl.textContent = `SERIES  ${mp.series.host} — ${mp.series.guest}`;
+        }
       } else if (msg.t === 'react') {
         showReactionToast(msg.from, msg.emoji);
       } else if (msg.t === 'peer_left') {
         const st = document.getElementById('mp-lobby-status');
         if (msg.role === 'host') {
+          match.isOnline = false;
           mpDisconnect(false);
-          setScreen('title');
+          returnToMenu();
           const je = document.getElementById('mp-join-err');
           if (je) je.textContent = 'Host left room';
         } else {
-          if (ui.screen === 'play' || ui.screen === 'result') {
+          if (ui.screen === 'play' || ui.screen === 'pause' || ui.screen === 'result') {
+            match.isOnline = false;
+            match.phase = 'over';
+            previewTeamArena(getTeamById(ui.selectedTeamId));
             setScreen('mp-lobby');
           }
           if (st) st.textContent = 'Opponent left';
@@ -2625,7 +2643,14 @@
       if (ui.screen === 'title') {
         const errEl = document.getElementById('mp-join-err');
         if (errEl && !errEl.textContent) errEl.textContent = 'Room not found or full';
-      } else if (ui.screen === 'mp-lobby' || (match.isOnline && ui.screen === 'play')) {
+      } else if (match.isOnline && (ui.screen === 'play' || ui.screen === 'pause')) {
+        match.isOnline = false;
+        match.phase = 'over';
+        mp.ws = null;
+        returnToMenu();
+        const errEl = document.getElementById('mp-join-err');
+        if (errEl) errEl.textContent = 'Connection lost';
+      } else if (ui.screen === 'mp-lobby') {
         const st = document.getElementById('mp-lobby-status');
         if (st) st.textContent = 'Disconnected';
       }
@@ -2641,12 +2666,12 @@
     const readyBtn = document.getElementById('btn-mp-ready');
 
     if (l && l.hostTeam) {
-      hostSlot.innerHTML = `${l.hostTeam.emoji} <span>${escapeHtml(l.hostTeam.short)}</span> ${l.hostReady ? '✅' : '⏳'}`;
+      hostSlot.innerHTML = `${escapeHtml(l.hostTeam.emoji)} <span>${escapeHtml(l.hostTeam.short)}</span> ${l.hostReady ? '✅' : '⏳'}`;
     } else {
       hostSlot.textContent = '⏳ Host';
     }
     if (l && l.guestTeam) {
-      guestSlot.innerHTML = `${l.guestReady ? '✅' : '⏳'} <span>${escapeHtml(l.guestTeam.short)}</span> ${l.guestTeam.emoji}`;
+      guestSlot.innerHTML = `${l.guestReady ? '✅' : '⏳'} <span>${escapeHtml(l.guestTeam.short)}</span> ${escapeHtml(l.guestTeam.emoji)}`;
     } else {
       guestSlot.textContent = 'Waiting... ⏳';
     }
@@ -2767,6 +2792,9 @@
       }));
     }
     if (match.phase !== 'goal') showGoalBanner(false);
+    if (match.phase === 'play') {
+      AudioEngine.setMode('play', match.arena, match.isOT || match.clock <= 30);
+    }
   }
 
   function mpHandleEvent(ev) {
@@ -2779,20 +2807,28 @@
       haptic([25, 30, 45]);
     } else if (ev.k === 'shot') {
       AudioEngine.playSlapshot(ev.pw || 0.5, !!ev.fb);
+      if (ev.fb && ev.x !== undefined) addPopup(ev.x, ev.y - 30, '🔥 FIREBALL!', '#fb923c');
     } else if (ev.k === 'pass') {
       AudioEngine.playPass();
     } else if (ev.k === 'hit') {
-      AudioEngine.playBodyCheck(!!ev.mega);
-      shakeMag = Math.max(shakeMag, ev.mega ? 12 : 7);
-      addPopup(ev.x, ev.y - 26, ev.mega ? '💥 MEGA BOOM!' : '💥 BOOM!', ev.mega ? '#facc15' : '#f87171');
-      haptic(ev.mega ? [25, 20, 25] : 16);
+      const mega = !!(ev.tb || ev.mega);
+      AudioEngine.playBodyCheck(mega);
+      shakeMag = Math.max(shakeMag, mega ? 12 : 7);
+      addPopup(ev.x, ev.y - 26, mega ? '💥 MEGA BOOM!' : '💥 BOOM!', mega ? '#facc15' : '#f87171');
+      haptic(mega ? [25, 20, 25] : 16);
     } else if (ev.k === 'save') {
       AudioEngine.playSave();
+      if (ev.big && ev.x !== undefined) addPopup(ev.x, ev.y - 32, '🧤 SAVE!', '#38bdf8');
     } else if (ev.k === 'ping') {
       AudioEngine.playPostPing();
       addPopup(ev.x, ev.y - 22, '🔔 PING!', '#fde047');
     } else if (ev.k === 'pu') {
-      AudioEngine.playPowerup(ev.type);
+      const pType = ev.pu || ev.type;
+      AudioEngine.playPowerup(pType);
+    } else if (ev.k === 'ot') {
+      AudioEngine.setMode('play', match.arena, true);
+      AudioEngine.playWhistle();
+      addPopup(RINK.cx, RINK.cy - 40, '⚡ SUDDEN DEATH OT!', '#f87171');
     } else if (ev.k === 'whistle') {
       AudioEngine.playWhistle();
     }
@@ -2946,6 +2982,7 @@
     match.isOT = false;
     match.guestSkaterIdx = 3;
     match.stats = { shots: 0, hits: 0, powerups: 0 };
+    match.statsAway = { shots: 0, hits: 0, powerups: 0 };
     match.powerups = [];
     match.magnetBeams = [];
     match.lastCountdownSec = 11;
@@ -3049,6 +3086,7 @@
       s.stunTimer = 0; s.checkTimer = 0; s.aiPassTimer = 0; s.pickupCd = 0;
     }
     match.activeSkaterIdx = 0;
+    match.guestSkaterIdx = 3;
     match.goalies[0].x = RINK.x + 28; match.goalies[0].y = RINK.cy; match.goalies[0].stunTimer = 0;
     match.goalies[1].x = RINK.x + RINK.w - 28; match.goalies[1].y = RINK.cy; match.goalies[1].stunTimer = 0;
 
@@ -3257,7 +3295,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearAllInputs();
-      if (ui.screen === 'play' && !match.isDemo) {
+      if (ui.screen === 'play' && !match.isDemo && !match.isOnline) {
         setScreen('pause');
       }
     }
@@ -3478,14 +3516,20 @@
 
     let aimAngle = skater.angle;
     if (isHuman) {
-      const inp = getPlayerInputDir();
-      if (inp.moving) aimAngle = Math.atan2(inp.iy, inp.ix);
+      if (match.isOnline && skater.side === 1) {
+        if (Math.hypot(mp.guestInput.ix, mp.guestInput.iy) > 0.15) {
+          aimAngle = Math.atan2(mp.guestInput.iy, mp.guestInput.ix);
+        }
+      } else {
+        const inp = getPlayerInputDir();
+        if (inp.moving) aimAngle = Math.atan2(inp.iy, inp.ix);
+      }
     }
     const toNet = Math.atan2(targetY - p.y, targetX - p.x);
     const diffAng = normalizeAngle(toNet - aimAngle);
     const maxAssistRad = (70 * Math.PI) / 180;
     if (Math.abs(diffAng) < maxAssistRad) {
-      const assist = isHuman ? d.plrAimAssist : d.cpuAim;
+      const assist = match.isOnline ? 0.24 : (isHuman ? d.plrAimAssist : d.cpuAim);
       aimAngle = normalizeAngle(aimAngle + diffAng * assist);
     }
 
@@ -3498,7 +3542,10 @@
     p.shootLock = 0.14;
     skater.pickupCd = 0.22;
 
-    if (skater.side === 0 && !match.isDemo) match.stats.shots++;
+    if (!match.isDemo) {
+      if (skater.side === 0) match.stats.shots++;
+      else if (match.isOnline) match.statsAway.shots++;
+    }
     crowdExcite = Math.min(1, crowdExcite + 0.32);
 
     if (isFireball) {
@@ -3508,7 +3555,12 @@
     } else {
       spawnBurst(p.x, p.y, '#e2e8f0', 7, 130);
     }
-    if (!match.isDemo) AudioEngine.playSlapshot(chargeFrac, isFireball);
+    if (!match.isDemo) {
+      AudioEngine.playSlapshot(chargeFrac, isFireball);
+      if (match.isOnline && mp.role === 'host') {
+        mpSend({ t: 'ev', k: 'shot', pw: chargeFrac, fb: isFireball ? 1 : 0, x: Math.round(skater.x), y: Math.round(skater.y) });
+      }
+    }
   }
 
   function getBestPassTarget(active) {
@@ -3561,7 +3613,10 @@
     p.passSwitch = !!switchControl;
     fromSkater.pickupCd = 0.3;
     spawnBurst(p.x, p.y, '#38bdf8', 7, 130);
-    if (!match.isDemo) AudioEngine.playPass();
+    if (!match.isDemo) {
+      AudioEngine.playPass();
+      if (match.isOnline && mp.role === 'host') mpSend({ t: 'ev', k: 'pass' });
+    }
   }
 
   function tryBodyCheck(skater) {
@@ -3585,8 +3640,14 @@
   }
 
   function activatePowerup(skater, pu) {
-    if (skater.side === 0 && !match.isDemo) match.stats.powerups++;
-    if (!match.isDemo) AudioEngine.playPowerup(pu.type);
+    if (!match.isDemo) {
+      if (skater.side === 0) match.stats.powerups++;
+      else if (match.isOnline) match.statsAway.powerups++;
+      AudioEngine.playPowerup(pu.type);
+      if (match.isOnline && mp.role === 'host') {
+        mpSend({ t: 'ev', k: 'pu', pu: pu.type, x: Math.round(skater.x), y: Math.round(skater.y) });
+      }
+    }
 
     if (pu.type === 'fireball') {
       skater.fireballTimer = 10.0;
@@ -3607,10 +3668,9 @@
       p.fireball = false;
       p.lastTouchSide = skater.side;
       p.lastScorer = skater;
-      if (skater.side === 0) {
-        const idx = match.skaters.indexOf(skater);
-        if (idx >= 0) match.activeSkaterIdx = idx;
-      }
+      const idx = match.skaters.indexOf(skater);
+      if (skater.side === 0 && idx >= 0) match.activeSkaterIdx = idx;
+      else if (skater.side === 1 && match.isOnline && idx >= 3) match.guestSkaterIdx = idx;
       addPopup(skater.x, skater.y - 28, '🧲 PUCK MAGNET!', '#c084fc');
       spawnBurst(p.x, p.y, '#a855f7', 16, 200);
     }
@@ -3636,31 +3696,33 @@
 
     // 1v1 GUEST: stream local controls to Host; render Host's authoritative state
     if (match.isOnline && mp.role === 'guest') {
-      mp.inAcc += dt;
-      const inp = getPlayerInputDir();
-      const sDown = !!(keys['Space'] || touchShootId !== null);
-      const pDown = !!(keys['ShiftLeft'] || keys['ShiftRight'] || keys['KeyE'] || keys['KeyQ'] || document.getElementById('btn-touch-pass').classList.contains('pressed'));
-      const gAct = match.skaters[match.guestSkaterIdx];
-      if (sDown && gAct && match.puck && match.puck.carrier === gAct) {
-        spaceHoldTime = Math.min(0.65, spaceHoldTime + dt);
-      } else {
-        spaceHoldTime = 0;
-      }
-      const pkt = {
-        t: 'in',
-        x: Math.round(inp.ix * 100) / 100,
-        y: Math.round(inp.iy * 100) / 100,
-        s: sDown ? 1 : 0,
-        p: pDown ? 1 : 0
-      };
-      const sig = `${pkt.x},${pkt.y},${pkt.s},${pkt.p}`;
-      if (sig !== mp.lastSentIn || mp.inAcc >= 0.033) {
-        mp.inAcc = 0;
-        mp.lastSentIn = sig;
-        mpSend(pkt);
+      if (ui.screen === 'play' || ui.screen === 'pause') {
+        mp.inAcc += dt;
+        const inp = ui.screen === 'play' ? getPlayerInputDir() : { ix: 0, iy: 0 };
+        const sDown = ui.screen === 'play' && !!(keys['Space'] || touchShootId !== null);
+        const pDown = ui.screen === 'play' && !!(keys['ShiftLeft'] || keys['ShiftRight'] || keys['KeyE'] || keys['KeyQ'] || document.getElementById('btn-touch-pass').classList.contains('pressed'));
+        const gAct = match.skaters[match.guestSkaterIdx];
+        if (sDown && gAct && match.puck && match.puck.carrier === gAct) {
+          spaceHoldTime = Math.min(0.65, spaceHoldTime + dt);
+        } else {
+          spaceHoldTime = 0;
+        }
+        const pkt = {
+          t: 'in',
+          x: Math.round(inp.ix * 100) / 100,
+          y: Math.round(inp.iy * 100) / 100,
+          s: sDown ? 1 : 0,
+          p: pDown ? 1 : 0
+        };
+        const sig = `${pkt.x},${pkt.y},${pkt.s},${pkt.p}`;
+        if (sig !== mp.lastSentIn || mp.inAcc >= 0.033) {
+          mp.inAcc = 0;
+          mp.lastSentIn = sig;
+          mpSend(pkt);
+        }
+        updateHUD();
       }
       updateParticlesAndPopups(dt);
-      updateHUD();
       return;
     }
 
@@ -3735,6 +3797,7 @@
             AudioEngine.setMode('play', match.arena, true);
             AudioEngine.playWhistle();
             addPopup(RINK.cx, RINK.cy - 40, '⚡ SUDDEN DEATH OT!', '#f87171');
+            if (match.isOnline && mp.role === 'host') mpSend({ t: 'ev', k: 'ot' });
             resetFaceoff(false);
           } else {
             finishMatch();
@@ -3794,7 +3857,6 @@
         } else if (!gi.shoot && mp.guestPrevShoot) {
           if (!mp.guestShootConsumed && match.puck.carrier === gActive) {
             fireShot(gActive, Math.min(1, mp.guestHoldTime / 0.65), true);
-            mpSend({ t: 'ev', k: 'shot', pw: mp.guestHoldTime / 0.65, fb: match.puck.fireball ? 1 : 0 });
           }
           mp.guestHoldTime = 0;
           mp.guestShootConsumed = false;
@@ -3814,7 +3876,6 @@
                 return sb - sa;
               });
               passPuckTo(gActive, mates[0], true);
-              mpSend({ t: 'ev', k: 'pass' });
             }
           } else {
             let bestIdx = match.guestSkaterIdx, bestD = Infinity;
@@ -4016,7 +4077,7 @@
       constrainCircleToRink(s, false);
 
       // AI Stuck Detector: if trying to move but barely moving for 0.35s, break free toward open ice!
-      if (!isHuman && s.stunTimer <= 0 && s.checkTimer <= 0 && s.unstuckTimer <= 0) {
+      if (!isHuman && !isGuestHuman && s.stunTimer <= 0 && s.checkTimer <= 0 && s.unstuckTimer <= 0) {
         const moved = Math.hypot(s.x - preX, s.y - preY) / Math.max(dt, 0.001);
         if ((ix !== 0 || iy !== 0) && moved < 42) {
           s.stuckTimer += dt;
@@ -4143,17 +4204,25 @@
         p.vy = ny * 240 + (Math.random() - 0.5) * 120;
         p.shootLock = 0.1;
       }
-      if (attacker.side === 0 && !match.isDemo) match.stats.hits++;
+      if (!match.isDemo) {
+        if (attacker.side === 0) match.stats.hits++;
+        else if (match.isOnline) match.statsAway.hits++;
+      }
       shakeMag = Math.max(shakeMag, turbo ? 13 : 8);
       spawnBurst((attacker.x + victim.x) / 2, (attacker.y + victim.y) / 2, turbo ? '#facc15' : '#ffffff', turbo ? 16 : 10, 240);
       addPopup(victim.x, victim.y - 26, turbo ? '💥 MEGA BOOM!' : '💥 BOOM!', turbo ? '#facc15' : '#f87171');
-      if (!match.isDemo) AudioEngine.playBodyCheck(turbo);
+      if (!match.isDemo) {
+        AudioEngine.playBodyCheck(turbo);
+        if (match.isOnline && mp.role === 'host') {
+          mpSend({ t: 'ev', k: 'hit', x: Math.round(victim.x), y: Math.round(victim.y), tb: turbo ? 1 : 0 });
+        }
+      }
       return;
     }
 
     // Poke-check steal if victim carries puck
     if (p.carrier === victim && attacker.stunTimer <= 0 && attacker.pickupCd <= 0) {
-      const p60 = attacker.side === 0 ? d.plrSteal : d.cpuSteal;
+      const p60 = match.isOnline ? 0.08 : (attacker.side === 0 ? d.plrSteal : d.cpuSteal);
       const prob = 1 - Math.pow(1 - p60, dt * 60);
       if (Math.random() < prob) {
         p.carrier = attacker;
@@ -4161,10 +4230,9 @@
         p.lastTouchSide = attacker.side;
         p.lastScorer = attacker;
         victim.pickupCd = 0.45;
-        if (attacker.side === 0) {
-          const idx = match.skaters.indexOf(attacker);
-          if (idx >= 0) match.activeSkaterIdx = idx;
-        }
+        const idx = match.skaters.indexOf(attacker);
+        if (attacker.side === 0 && idx >= 0) match.activeSkaterIdx = idx;
+        else if (attacker.side === 1 && match.isOnline && idx >= 3) match.guestSkaterIdx = idx;
         if (!match.isDemo) AudioEngine.playPickup();
       }
     }
@@ -4376,7 +4444,7 @@
 
       // Rookie CPU goalie only tracks puck once past center-ice - 40px
       let shouldTrack = true;
-      if (!isHome && !match.isDemo && p.x < d.cpuGoalieTrackX) shouldTrack = false;
+      if (!isHome && !match.isDemo && !match.isOnline && p.x < d.cpuGoalieTrackX) shouldTrack = false;
 
       const desiredY = shouldTrack
         ? Math.max(GOAL_TOP + 22, Math.min(GOAL_BOTTOM - 22, p.y + g.errY))
@@ -4505,6 +4573,9 @@
             if (!match.isDemo) {
               AudioEngine.playPostPing();
               addPopup(post.x, post.y - 22, '🔔 PING!', '#fde047');
+              if (match.isOnline && mp.role === 'host') {
+                mpSend({ t: 'ev', k: 'ping', x: Math.round(post.x), y: Math.round(post.y) });
+              }
             }
           }
         }
@@ -4519,7 +4590,7 @@
         if (dist < minD) {
           if (p.fireball) {
             // Fireball blasts through and stuns goalie (except dead-center on All-Star)
-            const deadCenter = ui.diff === 'allstar' && Math.abs(dy) < 10;
+            const deadCenter = !match.isOnline && ui.diff === 'allstar' && Math.abs(dy) < 10;
             if (!deadCenter) {
               g.stunTimer = 1.6;
               shakeMag = Math.max(shakeMag, 9);
@@ -4542,6 +4613,9 @@
           if (!match.isDemo) {
             AudioEngine.playSave();
             if (spd > 440) addPopup(g.x, g.y - 32, '🧤 SAVE!', '#38bdf8');
+            if (match.isOnline && mp.role === 'host') {
+              mpSend({ t: 'ev', k: 'save', x: Math.round(g.x), y: Math.round(g.y), big: spd > 440 ? 1 : 0 });
+            }
           }
         }
       }
@@ -4565,7 +4639,7 @@
         for (let i = 0; i < match.skaters.length; i++) {
           const s = match.skaters[i];
           if (s.stunTimer > 0 || s.pickupCd > 0) continue;
-          const reach = (s.side === 0 && !match.isDemo) ? d.plrReach : 20;
+          const reach = match.isOnline ? 22 : ((s.side === 0 && !match.isDemo) ? d.plrReach : 20);
           if (Math.hypot(p.x - s.x, p.y - s.y) < reach + p.r) {
             p.carrier = s;
             p.fireball = false;
@@ -4753,7 +4827,8 @@
         scoreHome: match.scoreHome,
         scoreAway: match.scoreAway,
         isOT: match.isOT,
-        stats: match.stats
+        stats: match.stats,
+        statsAway: match.statsAway
       });
     }
     showResultScreen();
@@ -5496,7 +5571,7 @@
       ctx.arc(0, 0, (s.r + 7) * pulse, 0, Math.PI * 2);
       ctx.stroke();
 
-      if (keys['Space'] && !spaceActionConsumed && match.puck.carrier === s && spaceHoldTime > 0.02) {
+      if ((keys['Space'] || touchShootId !== null) && !spaceActionConsumed && match.puck.carrier === s && spaceHoldTime > 0.02) {
         const frac = Math.min(1, spaceHoldTime / 0.65);
         ctx.strokeStyle = frac > 0.72 ? '#ef4444' : (frac > 0.38 ? '#facc15' : '#38bdf8');
         ctx.lineWidth = 5;
@@ -5998,7 +6073,7 @@
         pLbl.textContent = hasPuck ? 'PASS' : 'SWITCH';
       }
       if (arc) {
-        const frac = (hasPuck && keys['Space'] && !spaceActionConsumed) ? Math.min(1, spaceHoldTime / 0.65) : 0;
+        const frac = (hasPuck && (keys['Space'] || touchShootId !== null) && !spaceActionConsumed) ? Math.min(1, spaceHoldTime / 0.65) : 0;
         arc.style.strokeDashoffset = String(289 * (1 - frac));
         arc.style.stroke = frac > 0.72 ? '#ef4444' : (frac > 0.38 ? '#fde047' : '#38bdf8');
       }
@@ -6043,9 +6118,9 @@
     }
 
     document.getElementById('res-score').innerHTML =
-      `<span>${match.homeTeam.emoji} ${escapeHtml(match.homeTeam.short)} <strong>${match.scoreHome}</strong></span>` +
+      `<span>${escapeHtml(match.homeTeam.emoji)} ${escapeHtml(match.homeTeam.short)} <strong>${match.scoreHome}</strong></span>` +
       `<span style="opacity:0.5;">—</span>` +
-      `<span><strong>${match.scoreAway}</strong> ${escapeHtml(match.awayTeam.short)} ${match.awayTeam.emoji}</span>` +
+      `<span><strong>${match.scoreAway}</strong> ${escapeHtml(match.awayTeam.short)} ${escapeHtml(match.awayTeam.emoji)}</span>` +
       (match.isOT ? ` <span class="ot-pill">OT</span>` : '');
 
     const seriesEl = document.getElementById('res-series');
@@ -6061,9 +6136,10 @@
       if (reactBar) reactBar.classList.add('hidden');
     }
 
-    document.getElementById('stat-shots').textContent = match.stats.shots;
-    document.getElementById('stat-hits').textContent = match.stats.hits;
-    document.getElementById('stat-powerups').textContent = match.stats.powerups;
+    const displayStats = (match.isOnline && mp.role === 'guest' && match.statsAway) ? match.statsAway : match.stats;
+    document.getElementById('stat-shots').textContent = displayStats.shots || 0;
+    document.getElementById('stat-hits').textContent = displayStats.hits || 0;
+    document.getElementById('stat-powerups').textContent = displayStats.powerups || 0;
 
     const btnWrap = document.getElementById('res-buttons');
     btnWrap.innerHTML = '';
@@ -6078,6 +6154,7 @@
 
     if (match.isOnline) {
       addBtn('🔥 REMATCH', 'cta-gold', () => {
+        match.isOnline = false;
         setScreen('mp-lobby');
         renderMPLobby();
       });
