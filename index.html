@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#070b14" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Dougie Cup" />
 <title>THE DOUGIE CUP — Arena Hockey League</title>
-<link rel="icon" href="data:," />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%;
     height: 100%;
@@ -16,27 +23,32 @@
     font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+    overscroll-behavior: none;
   }
   #viewport {
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
     background: radial-gradient(circle at 50% 45%, #111c33 0%, #070b14 78%);
     overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   #stage {
     position: relative;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     max-width: 177.78vh;
     max-height: 56.25vw;
     aspect-ratio: 16 / 9;
     background: #070b14;
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
     overflow: hidden;
-    font-size: clamp(10px, 1.15vw, 15px);
+    font-size: clamp(9.5px, 1.15vw, 15px);
   }
   canvas#gameCanvas {
     display: block;
@@ -781,6 +793,218 @@
   .stat-val { font-size: 1.45em; font-weight: 900; color: #fde047; }
   .stat-lbl { font-size: 0.72em; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-top: 0.12em; }
   .btn-row { display: flex; gap: 0.75em; flex-wrap: wrap; justify-content: center; }
+
+  /* PWA Install Pill & iOS Tip */
+  #btn-install {
+    background: linear-gradient(180deg, rgba(250, 204, 21, 0.24), rgba(234, 88, 12, 0.28));
+    border-color: rgba(250, 204, 21, 0.7);
+    color: #fef08a;
+  }
+  #btn-install.hidden { display: none; }
+  #ios-install-tip {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.96);
+    border: 2px solid #facc15;
+    border-radius: 14px;
+    padding: 0.65em 1.2em;
+    font-size: 0.85em;
+    font-weight: 800;
+    color: #fef08a;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.8);
+    z-index: 90;
+    white-space: nowrap;
+  }
+  #ios-install-tip.hidden { display: none; }
+
+  /* Touch vs Keyboard Legend */
+  .touch-legend { display: none; }
+  body.touch-mode .kbd-legend { display: none; }
+  body.touch-mode .touch-legend { display: flex; }
+
+  /* Mobile-First Multi-Touch Arcade Controls */
+  #touch-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 18;
+    display: none;
+  }
+  body.touch-mode #touch-controls.active { display: block; }
+
+  #touch-stick-zone {
+    position: absolute;
+    left: 0;
+    top: 14%;
+    width: 52%;
+    height: 86%;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .touch-stick-hint {
+    position: absolute;
+    left: max(22px, 4.5%);
+    bottom: max(18px, 6%);
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255, 255, 255, 0.24);
+    background: rgba(15, 23, 42, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: rgba(226, 232, 240, 0.55);
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .touch-stick-hint.hidden-hint { opacity: 0; }
+  .touch-stick-base {
+    position: absolute;
+    width: 104px;
+    height: 104px;
+    margin-left: -52px;
+    margin-top: -52px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.42);
+    border: 2.5px solid rgba(250, 204, 21, 0.65);
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.25);
+    pointer-events: none;
+    display: none;
+  }
+  .touch-stick-base.visible { display: block; }
+  .touch-stick-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    margin-top: -22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fef08a, #f59e0b 70%, #b45309);
+    border: 2px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+  }
+
+  .touch-action-pad {
+    position: absolute;
+    right: max(18px, 3.2%);
+    bottom: max(16px, 5.5%);
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    pointer-events: none;
+  }
+  .touch-btn {
+    position: relative;
+    pointer-events: auto;
+    touch-action: none;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 5px rgba(0,0,0,0.7);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55), inset 0 2px 0 rgba(255,255,255,0.45);
+    transition: transform 0.08s, filter 0.1s;
+    cursor: pointer;
+  }
+  .touch-btn.pressed { transform: scale(0.92); filter: brightness(1.18); }
+  #btn-touch-pass {
+    width: 66px;
+    height: 66px;
+    font-size: 11px;
+    background: radial-gradient(circle at 35% 28%, rgba(56, 189, 248, 0.92), rgba(29, 78, 216, 0.88));
+    margin-bottom: 6px;
+  }
+  #btn-touch-shoot {
+    width: 84px;
+    height: 84px;
+    font-size: 12px;
+    background: radial-gradient(circle at 35% 28%, rgba(251, 191, 36, 0.95), rgba(234, 88, 12, 0.92));
+    color: #111827;
+    text-shadow: none;
+  }
+  .touch-btn-ico { font-size: 1.65em; line-height: 1; }
+  .touch-btn-lbl { font-size: 0.9em; letter-spacing: 0.04em; margin-top: 2px; }
+  .touch-charge-svg {
+    position: absolute;
+    inset: -7px;
+    width: calc(100% + 14px);
+    height: calc(100% + 14px);
+    transform: rotate(-90deg);
+    pointer-events: none;
+  }
+
+  /* Portrait Rotate Prompt */
+  #rotate-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: radial-gradient(circle at 50% 45%, #111c33 0%, #070b14 82%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 28px;
+    text-align: center;
+  }
+  .rotate-icon {
+    font-size: 64px;
+    animation: rotatePhone 2.2s ease-in-out infinite;
+  }
+  @keyframes rotatePhone {
+    0%, 20% { transform: rotate(0deg); }
+    50%, 75% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
+  }
+  .rotate-title {
+    font-size: 24px;
+    font-weight: 900;
+    font-style: italic;
+    color: #fde047;
+    letter-spacing: 0.04em;
+  }
+  .rotate-sub {
+    font-size: 15px;
+    font-weight: 700;
+    color: #cbd5e1;
+    max-width: 290px;
+    line-height: 1.4;
+  }
+  @media (orientation: portrait) and (max-width: 720px) {
+    #rotate-overlay { display: flex; }
+  }
+
+  /* Compact Phone Landscape Menu Ergonomics */
+  @media (max-height: 520px) {
+    .overlay {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      justify-content: flex-start;
+      padding: 0.6em 1.2em 0.9em;
+      gap: 0.45em;
+    }
+    #screen-title, #screen-bracket {
+      justify-content: flex-start;
+      gap: 0.45em;
+    }
+    .title-headline { font-size: 2.05em; }
+    .modal-card { margin: auto 0; padding: 0.9em 1.1em; }
+    .seg-btn, .btn-pill { min-height: 32px; }
+    .swatch-btn { height: 2em; }
+  }
 </style>
 </head>
 <body>
@@ -805,6 +1029,7 @@
           </div>
           <button id="btn-title-music" class="btn-pill">🎵 Music ON</button>
           <button id="btn-title-sound" class="btn-pill">🔊 Sound ON</button>
+          <button id="btn-install" class="btn-pill hidden">📲 Install App</button>
         </div>
       </div>
 
@@ -826,13 +1051,18 @@
 
       <div class="title-footer">
         <button id="btn-start-cta" class="cta-gold">🏒 START PLAYOFF CUP</button>
-        <div class="controls-legend">
+        <div class="controls-legend kbd-legend">
           <span><span class="kbd">WASD</span>/<span class="kbd">Arrows</span>Skate</span>
           <span><span class="kbd">SPACE</span>Hold = Slapshot · Tap = Check</span>
           <span><span class="kbd">SHIFT</span>Pass / Switch</span>
           <span><span class="kbd">P</span>Pause</span>
           <span><span class="kbd">N</span>Music</span>
           <span><span class="kbd">M</span>Mute</span>
+        </div>
+        <div class="controls-legend touch-legend">
+          <span>🕹️ <strong>Left Thumb:</strong> Skate</span>
+          <span>🔥 <strong>Right Big Button:</strong> Hold Shoot · Tap Check</span>
+          <span>🏒 <strong>Blue Button:</strong> Pass / Switch</span>
         </div>
       </div>
     </div>
@@ -960,8 +1190,41 @@
         <div class="btn-row" id="res-buttons"></div>
       </div>
     </div>
+    <!-- MOBILE MULTI-TOUCH ARCADE CONTROLS -->
+    <div id="touch-controls">
+      <div id="touch-stick-zone">
+        <div class="touch-stick-hint" id="touch-stick-hint">SKATE</div>
+        <div class="touch-stick-base" id="touch-stick-base">
+          <div class="touch-stick-knob" id="touch-stick-knob"></div>
+        </div>
+      </div>
+      <div class="touch-action-pad">
+        <button id="btn-touch-pass" class="touch-btn" type="button">
+          <span class="touch-btn-ico" id="touch-pass-ico">🏒</span>
+          <span class="touch-btn-lbl" id="touch-pass-lbl">PASS</span>
+        </button>
+        <button id="btn-touch-shoot" class="touch-btn" type="button">
+          <svg class="touch-charge-svg" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="5"></circle>
+            <circle id="touch-charge-arc" cx="50" cy="50" r="46" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"></circle>
+          </svg>
+          <span class="touch-btn-ico" id="touch-shoot-ico">🔥</span>
+          <span class="touch-btn-lbl" id="touch-shoot-lbl">SHOOT</span>
+        </button>
+      </div>
+    </div>
   </div>
 </div>
+
+<!-- PORTRAIT ROTATE PROMPT -->
+<div id="rotate-overlay">
+  <div class="rotate-icon">📱</div>
+  <div class="rotate-title">TURN YOUR PHONE SIDEWAYS!</div>
+  <div class="rotate-sub">🏆 THE DOUGIE CUP plays in widescreen landscape for full-ice arcade hockey action.</div>
+</div>
+
+<!-- iOS INSTALL TIP -->
+<div id="ios-install-tip" class="hidden">Tap Share ⬆️ then "Add to Home Screen" to install!</div>
 
 <script>
 (() => {
@@ -2294,19 +2557,190 @@
     keys[e.code] = false;
   });
 
-  window.addEventListener('blur', () => {
+  const touchStick = { active: false, id: null, ox: 0, oy: 0, ix: 0, iy: 0 };
+  let touchShootId = null;
+
+  function haptic(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
+  }
+
+  function enableTouchMode() {
+    if (!document.body.classList.contains('touch-mode')) {
+      document.body.classList.add('touch-mode');
+    }
+  }
+  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+    enableTouchMode();
+  }
+
+  function clearAllInputs() {
     for (const k in keys) keys[k] = false;
     spaceHoldTime = 0;
     lastChargeTickStep = -1;
     spaceActionConsumed = false;
+    touchStick.active = false;
+    touchStick.id = null;
+    touchStick.ix = 0;
+    touchStick.iy = 0;
+    touchShootId = null;
+    const base = document.getElementById('touch-stick-base');
+    const hint = document.getElementById('touch-stick-hint');
+    const sBtn = document.getElementById('btn-touch-shoot');
+    const pBtn = document.getElementById('btn-touch-pass');
+    if (base) base.classList.remove('visible');
+    if (hint) hint.classList.remove('hidden-hint');
+    if (sBtn) sBtn.classList.remove('pressed');
+    if (pBtn) pBtn.classList.remove('pressed');
+  }
+
+  window.addEventListener('blur', clearAllInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearAllInputs();
+      if (ui.screen === 'play' && !match.isDemo) {
+        setScreen('pause');
+      }
+    }
   });
 
   window.addEventListener('pointerdown', () => AudioEngine.unlock(), { passive: true });
-  window.addEventListener('touchstart', () => AudioEngine.unlock(), { passive: true });
+  window.addEventListener('touchstart', () => { AudioEngine.unlock(); enableTouchMode(); }, { passive: true });
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (btn) btn.blur();
   });
+
+  function initTouchControls() {
+    const zone = document.getElementById('touch-stick-zone');
+    const base = document.getElementById('touch-stick-base');
+    const knob = document.getElementById('touch-stick-knob');
+    const hint = document.getElementById('touch-stick-hint');
+    const shootBtn = document.getElementById('btn-touch-shoot');
+    const passBtn = document.getElementById('btn-touch-pass');
+    if (!zone || !shootBtn || !passBtn) return;
+
+    const maxR = 44;
+
+    zone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      AudioEngine.unlock();
+      enableTouchMode();
+      if (touchStick.active) return;
+      const t = e.changedTouches[0];
+      const rect = zone.getBoundingClientRect();
+      touchStick.active = true;
+      touchStick.id = t.identifier;
+      touchStick.ox = t.clientX;
+      touchStick.oy = t.clientY;
+      touchStick.ix = 0;
+      touchStick.iy = 0;
+      base.style.left = `${t.clientX - rect.left}px`;
+      base.style.top = `${t.clientY - rect.top}px`;
+      knob.style.transform = 'translate(0px, 0px)';
+      base.classList.add('visible');
+      hint.classList.add('hidden-hint');
+    }, { passive: false });
+
+    zone.addEventListener('touchmove', (e) => {
+      if (!touchStick.active) return;
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchStick.id) continue;
+        const dx = t.clientX - touchStick.ox;
+        const dy = t.clientY - touchStick.oy;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(maxR, dist);
+        const ang = Math.atan2(dy, dx);
+        const kx = Math.cos(ang) * clamped;
+        const ky = Math.sin(ang) * clamped;
+        knob.style.transform = `translate(${kx}px, ${ky}px)`;
+        const mag = clamped / maxR;
+        if (mag < 0.14) {
+          touchStick.ix = 0; touchStick.iy = 0;
+        } else {
+          touchStick.ix = Math.cos(ang) * mag;
+          touchStick.iy = Math.sin(ang) * mag;
+        }
+      }
+    }, { passive: false });
+
+    const endStick = (e) => {
+      if (!touchStick.active) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchStick.id) continue;
+        touchStick.active = false;
+        touchStick.id = null;
+        touchStick.ix = 0;
+        touchStick.iy = 0;
+        base.classList.remove('visible');
+        hint.classList.remove('hidden-hint');
+      }
+    };
+    zone.addEventListener('touchend', endStick, { passive: true });
+    zone.addEventListener('touchcancel', endStick, { passive: true });
+
+    // SHOOT / CHECK button
+    shootBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      AudioEngine.unlock();
+      enableTouchMode();
+      if (touchShootId !== null) return;
+      touchShootId = e.changedTouches[0].identifier;
+      shootBtn.classList.add('pressed');
+      if (ui.screen === 'play' && !match.isDemo && match.phase === 'play') {
+        const active = match.skaters[match.activeSkaterIdx];
+        if (active && match.puck.carrier !== active) {
+          tryBodyCheck(active);
+          haptic(18);
+          spaceActionConsumed = true;
+        } else {
+          spaceActionConsumed = false;
+          spaceHoldTime = 0;
+          lastChargeTickStep = -1;
+          keys['Space'] = true;
+        }
+      }
+    }, { passive: false });
+
+    const endShoot = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== touchShootId) continue;
+        touchShootId = null;
+        shootBtn.classList.remove('pressed');
+        keys['Space'] = false;
+        if (ui.screen === 'play' && !match.isDemo && match.phase === 'play') {
+          const active = match.skaters[match.activeSkaterIdx];
+          if (!spaceActionConsumed && active && match.puck.carrier === active) {
+            const frac = Math.min(1, spaceHoldTime / 0.65);
+            fireShot(active, frac, true);
+            haptic(frac > 0.65 ? [14, 14, 22] : 12);
+          }
+        }
+        spaceHoldTime = 0;
+        lastChargeTickStep = -1;
+        spaceActionConsumed = false;
+      }
+    };
+    shootBtn.addEventListener('touchend', endShoot, { passive: true });
+    shootBtn.addEventListener('touchcancel', endShoot, { passive: true });
+
+    // PASS / SWITCH button
+    passBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      AudioEngine.unlock();
+      enableTouchMode();
+      passBtn.classList.add('pressed');
+      if (ui.screen === 'play' && !match.isDemo && match.phase === 'play') {
+        const active = match.skaters[match.activeSkaterIdx];
+        if (active && match.puck.carrier === active) tryPlayerPass();
+        else switchActiveSkater();
+        haptic(10);
+      }
+    }, { passive: false });
+    const endPass = () => passBtn.classList.remove('pressed');
+    passBtn.addEventListener('touchend', endPass, { passive: true });
+    passBtn.addEventListener('touchcancel', endPass, { passive: true });
+  }
 
   // =========================================================================
   // 8. CORE GAMEPLAY ACTIONS (SHOOT, PASS, CHECK, SWITCH, POWER-UPS)
@@ -2317,9 +2751,14 @@
     if (keys['ArrowRight'] || keys['KeyD']) ix += 1;
     if (keys['ArrowUp'] || keys['KeyW']) iy -= 1;
     if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
-    const len = Math.hypot(ix, iy);
-    if (len > 0) { ix /= len; iy /= len; }
-    return { ix, iy, moving: len > 0 };
+    if (ix !== 0 || iy !== 0) {
+      const len = Math.hypot(ix, iy);
+      return { ix: ix / len, iy: iy / len, moving: true };
+    }
+    if (touchStick.active && (touchStick.ix !== 0 || touchStick.iy !== 0)) {
+      return { ix: touchStick.ix, iy: touchStick.iy, moving: true };
+    }
+    return { ix: 0, iy: 0, moving: false };
   }
 
   function switchActiveSkater() {
@@ -4264,6 +4703,9 @@
     document.getElementById('hud').classList.toggle('hidden', name !== 'play' && name !== 'pause');
     document.getElementById('screen-pause').classList.toggle('hidden', name !== 'pause');
     document.getElementById('screen-result').classList.toggle('hidden', name !== 'result');
+    const tc = document.getElementById('touch-controls');
+    if (tc) tc.classList.toggle('active', name === 'play');
+    if (name !== 'play') clearAllInputs();
     syncAudioButtons();
   }
 
@@ -4542,6 +4984,29 @@
       </div>`;
     }
     stack.innerHTML = html;
+
+    // Dynamic touch arcade button labels + charge ring
+    if (document.body.classList.contains('touch-mode')) {
+      const hasPuck = active && match.puck && match.puck.carrier === active;
+      const sIco = document.getElementById('touch-shoot-ico');
+      const sLbl = document.getElementById('touch-shoot-lbl');
+      const pIco = document.getElementById('touch-pass-ico');
+      const pLbl = document.getElementById('touch-pass-lbl');
+      const arc = document.getElementById('touch-charge-arc');
+      if (sIco && sLbl) {
+        sIco.textContent = hasPuck ? (active.fireballTimer > 0 ? '🔥' : '🏒') : '💥';
+        sLbl.textContent = hasPuck ? 'SHOOT' : 'CHECK';
+      }
+      if (pIco && pLbl) {
+        pIco.textContent = hasPuck ? '➡️' : '🔄';
+        pLbl.textContent = hasPuck ? 'PASS' : 'SWITCH';
+      }
+      if (arc) {
+        const frac = (hasPuck && keys['Space'] && !spaceActionConsumed) ? Math.min(1, spaceHoldTime / 0.65) : 0;
+        arc.style.strokeDashoffset = String(289 * (1 - frac));
+        arc.style.stroke = frac > 0.72 ? '#ef4444' : (frac > 0.38 ? '#fde047' : '#38bdf8');
+      }
+    }
   }
 
   function showGoalBanner(show, title = '', sub = '') {
@@ -4722,6 +5187,51 @@
     requestAnimationFrame(gameLoop);
   }
 
+  function initPWA() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    const installBtn = document.getElementById('btn-install');
+    const iosTip = document.getElementById('ios-install-tip');
+    if (!installBtn) return;
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                         window.matchMedia('(display-mode: fullscreen)').matches ||
+                         window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    let deferredPrompt = null;
+
+    if (isIOS && !isStandalone) {
+      installBtn.classList.remove('hidden');
+      installBtn.addEventListener('click', () => {
+        AudioEngine.playClick();
+        if (iosTip) {
+          iosTip.classList.remove('hidden');
+          setTimeout(() => iosTip.classList.add('hidden'), 4800);
+        }
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) installBtn.classList.remove('hidden');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      AudioEngine.playClick();
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch (_) {}
+      deferredPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBtn.classList.add('hidden');
+    });
+  }
+
   // Boot
   loadProfile();
   initStadiumProps();
@@ -4730,6 +5240,8 @@
   updateModeUI();
   updateCupsBadge();
   bindUIEvents();
+  initTouchControls();
+  initPWA();
   previewTeamArena(customTeam);
   setScreen('title');
   requestAnimationFrame(gameLoop);

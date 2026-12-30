@@ -1,0 +1,27 @@
+{
+  "name": "THE DOUGIE CUP — Arena Hockey League",
+  "short_name": "Dougie Cup",
+  "description": "Arcade hockey league with 8 giant stadiums, custom teams, power-ups, and an 8-team Playoff Cup!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "categories": ["games", "sports"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
