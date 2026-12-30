@@ -1008,24 +1008,40 @@
     #rotate-overlay { display: flex; }
   }
 
-  /* Compact Phone Landscape Menu Ergonomics */
+  /* Mobile-Optimized Buttons & Compact Landscape Ergonomics */
+  .seg-btn, .btn-pill, .cta-gold, .cta-secondary, .btn-customize {
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .btn-pill.btn-icon {
+    min-width: 2.75em;
+    padding: 0.45em 0.6em;
+  }
+  @media (max-height: 520px), (pointer: coarse) {
+    .seg-btn { min-height: 36px; padding: 0.45em 0.8em; }
+    .btn-pill { min-height: 36px; }
+    .btn-pill.btn-icon { min-width: 38px; min-height: 36px; padding: 0.35em 0.55em; }
+    .cta-gold, .cta-secondary { min-height: 44px; padding: 0.55em 1.8em; }
+    .btn-customize { min-height: 34px; }
+    .swatch-btn { height: 2.1em; min-height: 28px; }
+    .emoji-btn { min-height: 36px; }
+  }
   @media (max-height: 520px) {
     .overlay {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       justify-content: flex-start;
-      padding: 0.6em 1.2em 0.9em;
-      gap: 0.45em;
+      padding: 0.55em 1.1em 0.85em;
+      gap: 0.42em;
     }
     #screen-title, #screen-bracket {
       justify-content: flex-start;
-      gap: 0.45em;
+      gap: 0.42em;
     }
-    .title-headline { font-size: 2.05em; }
-    .modal-card { margin: auto 0; padding: 0.9em 1.1em; }
-    .seg-btn, .btn-pill { min-height: 32px; }
-    .swatch-btn { height: 2em; }
+    .title-headline { font-size: 1.95em; }
+    .controls-row { gap: 0.45em; margin: 0.3em 0 0.2em; }
+    .modal-card { margin: auto 0; padding: 0.85em 1.1em; }
   }
 </style>
 </head>
@@ -1037,55 +1053,46 @@
     <!-- TITLE / TEAM SELECT SCREEN -->
     <div id="screen-title" class="overlay">
       <div class="title-header">
-        <div class="title-headline">🏆 THE DOUGIE CUP</div>
-        <div class="title-sub">ARENA HOCKEY LEAGUE • 8 GIANT STADIUMS <span id="cups-won-badge" style="color:#fde047;margin-left:0.5em;display:none;"></span></div>
+        <div class="title-headline">🏆 THE DOUGIE CUP <span id="cups-won-badge" style="font-size:0.46em;vertical-align:middle;color:#fde047;display:none;"></span></div>
         <div class="controls-row">
           <div class="seg-group" id="mode-toggle">
-            <button class="seg-btn active" data-mode="playoff">🏆 PLAYOFF CUP (8 TEAMS)</button>
-            <button class="seg-btn" data-mode="quick">⚡ QUICK MATCH</button>
+            <button class="seg-btn active" data-mode="playoff">🏆 PLAYOFFS</button>
+            <button class="seg-btn" data-mode="quick">⚡ QUICK</button>
           </div>
           <div class="seg-group" id="diff-toggle">
             <button class="seg-btn diff-rookie active" data-diff="rookie">ROOKIE</button>
             <button class="seg-btn diff-pro" data-diff="pro">PRO</button>
             <button class="seg-btn diff-allstar" data-diff="allstar">ALL-STAR</button>
           </div>
-          <button id="btn-title-music" class="btn-pill">🎵 Music ON</button>
-          <button id="btn-title-sound" class="btn-pill">🔊 Sound ON</button>
-          <button id="btn-title-settings" class="btn-pill">⚙️ Settings</button>
-          <button id="btn-install" class="btn-pill hidden">📲 Install App</button>
+          <button id="btn-title-music" class="btn-pill btn-icon" title="Music">🎵</button>
+          <button id="btn-title-sound" class="btn-pill btn-icon" title="Sound">🔊</button>
+          <button id="btn-title-settings" class="btn-pill btn-icon" title="Settings">⚙️</button>
+          <button id="btn-install" class="btn-pill btn-icon hidden" title="Install App">📲</button>
         </div>
       </div>
 
       <div class="grid-section-wrap">
-        <div class="grid-label">CHOOSE YOUR TEAM (OR BUILD YOUR OWN!):</div>
         <div class="team-grid" id="team-grid"></div>
       </div>
 
       <div class="quick-bar hidden" id="quick-bar">
         <div class="quick-field">
-          <span>Opponent:</span>
+          <span>Opponent</span>
           <select id="quick-opp"></select>
         </div>
         <div class="quick-field">
-          <span>Arena:</span>
+          <span>Arena</span>
           <select id="quick-arena"></select>
         </div>
       </div>
 
       <div class="title-footer">
-        <button id="btn-start-cta" class="cta-gold">🏒 START PLAYOFF CUP</button>
+        <button id="btn-start-cta" class="cta-gold">🏒 START PLAYOFFS</button>
         <div class="controls-legend kbd-legend">
           <span><span class="kbd">WASD</span>/<span class="kbd">Arrows</span>Skate</span>
-          <span><span class="kbd">SPACE</span>Hold = Slapshot · Tap = Check</span>
+          <span><span class="kbd">SPACE</span>Shoot / Check</span>
           <span><span class="kbd">SHIFT</span>Pass / Switch</span>
           <span><span class="kbd">P</span>Pause</span>
-          <span><span class="kbd">N</span>Music</span>
-          <span><span class="kbd">M</span>Mute</span>
-        </div>
-        <div class="controls-legend touch-legend">
-          <span>🕹️ <strong>Right Thumb:</strong> Skate</span>
-          <span>🔥 <strong>Left Big Button:</strong> Hold Shoot · Tap Check</span>
-          <span>🏒 <strong>Blue Button:</strong> Pass / Switch</span>
         </div>
       </div>
     </div>
@@ -1093,40 +1100,40 @@
     <!-- CUSTOM TEAM CREATOR MODAL -->
     <div id="screen-custom" class="overlay hidden">
       <div class="modal-card">
-        <div class="modal-title">✨ CUSTOM TEAM CREATOR</div>
+        <div class="modal-title">✨ CUSTOM TEAM</div>
         <div class="form-row">
           <div class="field-box">
-            <label class="field-label" for="cust-team-name">Team Name (max 18)</label>
+            <label class="field-label" for="cust-team-name">Team Name</label>
             <input id="cust-team-name" type="text" maxlength="18" value="DOUGIE'S ROCKETS" />
           </div>
           <div class="field-box">
-            <label class="field-label" for="cust-skater-name">Star Skater (max 12)</label>
+            <label class="field-label" for="cust-skater-name">Star Skater</label>
             <input id="cust-skater-name" type="text" maxlength="12" value="DOUGIE" />
           </div>
           <div class="field-box">
-            <label class="field-label" for="cust-jersey">Jersey #</label>
+            <label class="field-label" for="cust-jersey">#</label>
             <input id="cust-jersey" type="number" min="1" max="99" value="10" />
           </div>
         </div>
         <div class="field-box">
-          <span class="field-label">Team Logo</span>
+          <span class="field-label">Logo</span>
           <div class="emoji-grid" id="cust-emoji-grid"></div>
         </div>
         <div class="field-box">
-          <span class="field-label">Primary Jersey Color</span>
+          <span class="field-label">Primary</span>
           <div class="swatch-grid" id="cust-primary-grid"></div>
         </div>
         <div class="field-box">
-          <span class="field-label">Secondary Jersey Color</span>
+          <span class="field-label">Secondary</span>
           <div class="swatch-grid" id="cust-secondary-grid"></div>
         </div>
         <div class="field-box">
-          <label class="field-label" for="cust-arena">Home Arena</label>
+          <label class="field-label" for="cust-arena">Arena</label>
           <select id="cust-arena"></select>
         </div>
         <div class="modal-actions">
           <button id="btn-cust-cancel" class="cta-secondary">Cancel</button>
-          <button id="btn-cust-save" class="cta-gold">Save &amp; Pick Team</button>
+          <button id="btn-cust-save" class="cta-gold">Save</button>
         </div>
       </div>
     </div>
@@ -1134,23 +1141,23 @@
     <!-- PLAYOFF BRACKET SCREEN -->
     <div id="screen-bracket" class="overlay hidden">
       <div class="title-header">
-        <div class="title-headline" style="font-size:2.35em;">🏆 PLAYOFF BRACKET</div>
-        <div class="title-sub" id="bracket-sub">ROUND 1 OF 3 — WIN 3 ROAD GAMES TO HOIST THE DOUGIE CUP!</div>
+        <div class="title-headline" style="font-size:2.2em;">🏆 PLAYOFFS</div>
+        <div class="title-sub" id="bracket-sub">ROUND 1 OF 3</div>
       </div>
       <div class="bracket-wrap" id="bracket-wrap"></div>
       <div class="ticket-card" id="ticket-card">
         <div class="ticket-left">
           <div class="ticket-round" id="ticket-round">QUARTERFINALS</div>
-          <div class="ticket-matchup" id="ticket-matchup">DOUGIE'S ROCKETS VS MAGMA DRAGONS</div>
+          <div class="ticket-matchup" id="ticket-matchup">ROCKETS VS DRAGONS</div>
         </div>
         <div class="ticket-right">
-          <div class="ticket-arena" id="ticket-arena">NEXT STADIUM: VOLCANO DOME</div>
+          <div class="ticket-arena" id="ticket-arena">VOLCANO DOME</div>
           <div class="ticket-twist" id="ticket-twist">🔥 Speed-Boost Strips</div>
         </div>
       </div>
       <div class="btn-row">
-        <button id="btn-bracket-menu" class="cta-secondary">BACK TO MENU</button>
-        <button id="btn-skate-out" class="cta-gold">🏒 SKATE OUT!</button>
+        <button id="btn-bracket-menu" class="cta-secondary">BACK</button>
+        <button id="btn-skate-out" class="cta-gold">🏒 PLAY</button>
       </div>
     </div>
 
@@ -1176,10 +1183,10 @@
         <div class="sb-bar" id="sb-away-bar" style="background:#ea580c;"></div>
       </div>
       <div class="top-right-bar">
-        <button id="btn-hud-music" class="btn-pill btn-icon" title="Toggle Music (N)">🎵</button>
-        <button id="btn-hud-sound" class="btn-pill btn-icon" title="Toggle Sound (M)">🔊</button>
+        <button id="btn-hud-music" class="btn-pill btn-icon" title="Music">🎵</button>
+        <button id="btn-hud-sound" class="btn-pill btn-icon" title="Sound">🔊</button>
         <button id="btn-hud-settings" class="btn-pill btn-icon" title="Settings">⚙️</button>
-        <button id="btn-hud-pause" class="btn-pill" title="Pause (P)">⏸ PAUSE</button>
+        <button id="btn-hud-pause" class="btn-pill btn-icon" title="Pause">⏸</button>
       </div>
       <div class="arena-pill" id="hud-arena-pill">VOLCANO DOME • <strong>🔥 Speed-Boost Strips</strong></div>
       <div class="goal-banner" id="goal-banner">
@@ -1190,22 +1197,22 @@
 
     <!-- IN-GAME PAUSE MENU -->
     <div id="screen-pause" class="overlay hidden">
-      <div class="result-card" style="width:min(420px,88%);">
-        <div class="result-headline" style="font-size:2em;">⏸ MATCH PAUSED</div>
+      <div class="result-card" style="width:min(400px,88%);">
+        <div class="result-headline" style="font-size:2em;">PAUSED</div>
         <div id="pause-match-info" style="font-size:0.95em;font-weight:800;color:#cbd5e1;letter-spacing:0.04em;"></div>
         <div class="btn-row" style="flex-direction:column;width:100%;">
-          <button id="btn-pause-resume" class="cta-gold" style="width:100%;">▶ RESUME MATCH</button>
-          <button id="btn-pause-settings" class="cta-secondary" style="width:100%;">⚙️ Settings &amp; Controls</button>
-          <button id="btn-pause-restart" class="cta-secondary" style="width:100%;">🔄 Restart Match</button>
-          <button id="btn-pause-menu" class="cta-secondary" style="width:100%;border-color:rgba(248,113,113,0.45);color:#fca5a5;">🚪 Quit to Main Menu</button>
+          <button id="btn-pause-resume" class="cta-gold" style="width:100%;">▶ RESUME</button>
+          <button id="btn-pause-settings" class="cta-secondary" style="width:100%;">⚙️ Settings</button>
+          <button id="btn-pause-restart" class="cta-secondary" style="width:100%;">🔄 Restart</button>
+          <button id="btn-pause-menu" class="cta-secondary" style="width:100%;border-color:rgba(248,113,113,0.45);color:#fca5a5;">🚪 Quit Match</button>
         </div>
       </div>
     </div>
 
     <!-- SETTINGS MODAL -->
     <div id="screen-settings" class="overlay hidden">
-      <div class="modal-card" style="width:min(540px,92%);">
-        <div class="modal-title">⚙️ GAME SETTINGS</div>
+      <div class="modal-card" style="width:min(480px,92%);">
+        <div class="modal-title">⚙️ SETTINGS</div>
         <div class="settings-group">
           <span class="field-label">Difficulty</span>
           <div class="seg-group" id="set-diff-toggle">
@@ -1215,25 +1222,25 @@
           </div>
         </div>
         <div class="settings-group">
-          <span class="field-label">Touch Controls Layout (Switch Left / Right)</span>
+          <span class="field-label">Controls</span>
           <div class="seg-group" id="set-side-toggle">
-            <button type="button" class="seg-btn active" data-side="left">🕹️ Left Skate · Right Buttons</button>
-            <button type="button" class="seg-btn" data-side="right">🕹️ Right Skate · Left Buttons</button>
+            <button type="button" class="seg-btn active" data-side="left">🕹️ Left Skate</button>
+            <button type="button" class="seg-btn" data-side="right">🕹️ Right Skate</button>
           </div>
         </div>
         <div class="settings-group">
-          <span class="field-label">On-Screen Touch Controls</span>
+          <span class="field-label">Touch UI</span>
           <div class="seg-group" id="set-vis-toggle">
-            <button type="button" class="seg-btn active" data-vis="auto">Auto (Touch)</button>
-            <button type="button" class="seg-btn" data-vis="on">Always On</button>
+            <button type="button" class="seg-btn active" data-vis="auto">Auto</button>
+            <button type="button" class="seg-btn" data-vis="on">On</button>
             <button type="button" class="seg-btn" data-vis="off">Off</button>
           </div>
         </div>
         <div class="settings-group">
           <span class="field-label">Audio</span>
           <div class="btn-row" style="width:100%;">
-            <button type="button" id="btn-set-music" class="btn-pill" style="flex:1;">🎵 Music ON</button>
-            <button type="button" id="btn-set-sound" class="btn-pill" style="flex:1;">🔊 Sound ON</button>
+            <button type="button" id="btn-set-music" class="btn-pill" style="flex:1;">🎵 Music</button>
+            <button type="button" id="btn-set-sound" class="btn-pill" style="flex:1;">🔊 Sound</button>
           </div>
         </div>
         <div class="modal-actions">
@@ -1249,7 +1256,7 @@
         <div class="result-score" id="res-score"></div>
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-val" id="stat-shots">0</div><div class="stat-lbl">Shots</div></div>
-          <div class="stat-box"><div class="stat-val" id="stat-hits">0</div><div class="stat-lbl">Big Hits</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat-hits">0</div><div class="stat-lbl">Hits</div></div>
           <div class="stat-box"><div class="stat-val" id="stat-powerups">0</div><div class="stat-lbl">Power-Ups</div></div>
         </div>
         <div class="btn-row" id="res-buttons"></div>
@@ -1284,12 +1291,11 @@
 <!-- PORTRAIT ROTATE PROMPT -->
 <div id="rotate-overlay">
   <div class="rotate-icon">📱</div>
-  <div class="rotate-title">TURN YOUR PHONE SIDEWAYS!</div>
-  <div class="rotate-sub">🏆 THE DOUGIE CUP plays in widescreen landscape for full-ice arcade hockey action.</div>
+  <div class="rotate-title">TURN SIDEWAYS</div>
 </div>
 
 <!-- iOS INSTALL TIP -->
-<div id="ios-install-tip" class="hidden">Tap Share ⬆️ then "Add to Home Screen" to install!</div>
+<div id="ios-install-tip" class="hidden">Share ⬆️ → Add to Home Screen</div>
 
 <script>
 (() => {
@@ -2250,7 +2256,7 @@
     const el = document.getElementById('cups-won-badge');
     if (!el) return;
     if (cupsWon > 0) {
-      el.textContent = `• 🏆 CUPS WON: ${cupsWon}`;
+      el.textContent = `×${cupsWon}`;
       el.style.display = 'inline';
     } else {
       el.style.display = 'none';
@@ -5009,16 +5015,16 @@
     const hs = document.getElementById('btn-hud-sound');
     const sm = document.getElementById('btn-set-music');
     const ss = document.getElementById('btn-set-sound');
-    tm.textContent = mOn ? '🎵 Music ON' : '🎵 Music OFF';
+    tm.textContent = '🎵';
     tm.classList.toggle('off', !mOn);
-    ts.textContent = sOn ? '🔊 Sound ON' : '🔇 Sound OFF';
+    ts.textContent = sOn ? '🔊' : '🔇';
     ts.classList.toggle('off', !sOn);
     hm.textContent = '🎵';
     hm.classList.toggle('off', !mOn);
     hs.textContent = sOn ? '🔊' : '🔇';
     hs.classList.toggle('off', !sOn);
-    if (sm) { sm.textContent = mOn ? '🎵 Music ON' : '🎵 Music OFF'; sm.classList.toggle('off', !mOn); }
-    if (ss) { ss.textContent = sOn ? '🔊 Sound ON' : '🔇 Sound OFF'; ss.classList.toggle('off', !sOn); }
+    if (sm) { sm.textContent = mOn ? '🎵 Music' : '🎵 Off'; sm.classList.toggle('off', !mOn); }
+    if (ss) { ss.textContent = sOn ? '🔊 Sound' : '🔇 Off'; ss.classList.toggle('off', !sOn); }
   }
 
   function renderTeamGrid() {
@@ -5088,7 +5094,7 @@
 
   function updateModeUI() {
     document.getElementById('quick-bar').classList.toggle('hidden', ui.mode !== 'quick');
-    document.getElementById('btn-start-cta').textContent = ui.mode === 'playoff' ? '🏒 START PLAYOFF CUP' : '🏒 DROP THE PUCK!';
+    document.getElementById('btn-start-cta').textContent = ui.mode === 'playoff' ? '🏒 START PLAYOFFS' : '🏒 PLAY';
   }
 
   // Custom Team Modal
@@ -5209,10 +5215,10 @@
     const oppArena = getArenaById(opp.arenaId);
     const cleanRoundNames = ['QUARTERFINALS', 'SEMIFINALS', 'THE DOUGIE CUP FINALS'];
 
-    document.getElementById('bracket-sub').textContent = `ROUND ${b.round + 1} OF 3 — WIN 3 ROAD GAMES TO HOIST THE DOUGIE CUP!`;
+    document.getElementById('bracket-sub').textContent = `ROUND ${b.round + 1} OF 3`;
     document.getElementById('ticket-round').textContent = cleanRoundNames[b.round];
     document.getElementById('ticket-matchup').textContent = `${b.playerTeam.emoji} ${b.playerTeam.short}  VS  ${opp.emoji} ${opp.short}`;
-    document.getElementById('ticket-arena').textContent = `NEXT STADIUM: ${oppArena.name.toUpperCase()}`;
+    document.getElementById('ticket-arena').textContent = `🏟️ ${oppArena.name.toUpperCase()}`;
     document.getElementById('ticket-twist').textContent = `${oppArena.emoji} ${oppArena.twistFull}`;
 
     // Preview opponent's stadium behind the bracket
