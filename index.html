@@ -64,11 +64,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    justify-content: safe center;
     background: rgba(7, 11, 20, 0.62);
     backdrop-filter: blur(7px);
     -webkit-backdrop-filter: blur(7px);
     padding: 1.3em 2em 1em;
     z-index: 20;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     transition: opacity 0.22s ease;
   }
   .overlay.hidden { display: none !important; }
@@ -425,6 +429,7 @@
 
   /* Custom Team Creator Modal */
   .modal-card {
+    margin: auto 0;
     width: min(640px, 92%);
     background: rgba(13, 20, 38, 0.96);
     border: 2px solid rgba(250, 204, 21, 0.65);
@@ -751,6 +756,7 @@
 
   /* Pause & Result Modals */
   .result-card {
+    margin: auto 0;
     width: min(540px, 90%);
     background: rgba(11, 18, 34, 0.92);
     border: 2px solid rgba(250, 204, 21, 0.65);
@@ -961,6 +967,38 @@
   body.touch-left-skate .touch-stick-hint { right: auto; left: max(12px, 2.2%); }
   body.touch-left-skate .touch-action-pad { left: auto; right: max(10px, 1.8%); flex-direction: row-reverse; }
 
+  /* iPad / Tablet Landscape Touch Control Sizing */
+  @media (min-width: 768px) and (min-height: 540px) {
+    .touch-stick-hint {
+      width: 88px;
+      height: 88px;
+      font-size: 11px;
+      right: max(20px, 2.6%);
+      bottom: max(18px, 3.8%);
+    }
+    body.touch-left-skate .touch-stick-hint { right: auto; left: max(20px, 2.6%); }
+    .touch-stick-base {
+      width: 112px;
+      height: 112px;
+      margin-left: -56px;
+      margin-top: -56px;
+    }
+    .touch-stick-knob {
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+    }
+    .touch-action-pad {
+      left: max(18px, 2.4%);
+      bottom: max(18px, 3.8%);
+      gap: 14px;
+    }
+    body.touch-left-skate .touch-action-pad { left: auto; right: max(18px, 2.4%); }
+    #btn-touch-shoot { width: 88px; height: 88px; font-size: 13px; }
+    #btn-touch-pass { width: 72px; height: 72px; font-size: 11px; margin-bottom: 6px; }
+  }
+
   .settings-group {
     display: flex;
     flex-direction: column;
@@ -1014,7 +1052,8 @@
     max-width: 290px;
     line-height: 1.4;
   }
-  @media (orientation: portrait) and (max-width: 720px) {
+  @media (orientation: portrait) and (max-width: 720px),
+         (orientation: portrait) and (max-width: 1080px) and (pointer: coarse) {
     #rotate-overlay { display: flex; }
   }
 
@@ -3436,7 +3475,12 @@
     const passBtn = document.getElementById('btn-touch-pass');
     if (!zone || !shootBtn || !passBtn) return;
 
-    const maxR = 36;
+    // Prevent accidental iPadOS/iOS Safari two-finger pinch-zoom during gameplay
+    const blockGesture = (e) => { if (ui.screen === 'play') e.preventDefault(); };
+    document.addEventListener('gesturestart', blockGesture, { passive: false });
+    document.addEventListener('gesturechange', blockGesture, { passive: false });
+
+    const getMaxR = () => (window.innerWidth >= 768 && window.innerHeight >= 540 ? 48 : 36);
 
     zone.addEventListener('touchstart', (e) => {
       e.preventDefault();
@@ -3461,6 +3505,7 @@
     zone.addEventListener('touchmove', (e) => {
       if (!touchStick.active) return;
       e.preventDefault();
+      const maxR = getMaxR();
       for (const t of e.changedTouches) {
         if (t.identifier !== touchStick.id) continue;
         const dx = t.clientX - touchStick.ox;
@@ -6549,7 +6594,8 @@
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
                          window.matchMedia('(display-mode: fullscreen)').matches ||
                          window.navigator.standalone === true;
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isIOS = (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && !window.MSStream;
     let deferredPrompt = null;
 
     if (isIOS && !isStandalone) {
