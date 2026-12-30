@@ -1166,6 +1166,65 @@
     font-size: 1.05em;
     font-weight: 900;
   }
+  #screen-gate {
+    z-index: 95;
+    background: rgba(7, 11, 20, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .gate-card {
+    width: min(380px, 90%);
+    margin: auto 0;
+    background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(9, 13, 24, 0.98));
+    border: 2px solid rgba(250, 204, 21, 0.45);
+    border-radius: 18px;
+    padding: 1.5em 1.4em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85em;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  }
+  .gate-card.shake { animation: gateShake 0.34s ease; }
+  @keyframes gateShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-9px); }
+    40%, 80% { transform: translateX(9px); }
+  }
+  .gate-title {
+    font-size: 1.55em;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    background: linear-gradient(180deg, #fef08a 0%, #facc15 55%, #d97706 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: center;
+  }
+  .gate-input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.6em 0.9em;
+    border-radius: 12px;
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    font-size: max(16px, 1.15em);
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 0.12em;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+  .gate-input:focus { border-color: #facc15; }
+  .gate-err {
+    min-height: 1.2em;
+    font-size: 0.85em;
+    font-weight: 800;
+    color: #f87171;
+  }
 </style>
 </head>
 <body>
@@ -1173,8 +1232,18 @@
   <div id="stage">
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
 
+    <!-- PASSWORD GATE -->
+    <div id="screen-gate" class="overlay">
+      <form class="gate-card" id="gate-form" autocomplete="off">
+        <div class="gate-title">🏆 THE DOUGIE CUP</div>
+        <input id="gate-input" class="gate-input" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" />
+        <div class="gate-err" id="gate-err"></div>
+        <button id="btn-gate-enter" class="cta-gold" type="submit" style="width:100%;">🔓 ENTER</button>
+      </form>
+    </div>
+
     <!-- TITLE / TEAM SELECT SCREEN -->
-    <div id="screen-title" class="overlay">
+    <div id="screen-title" class="overlay hidden">
       <div class="title-header">
         <div class="title-headline">🏆 THE DOUGIE CUP <span id="cups-won-badge" style="font-size:0.46em;vertical-align:middle;color:#fde047;display:none;"></span></div>
         <div class="controls-row">
@@ -2372,11 +2441,28 @@
   const hats = [];
 
   let cupsWon = 0;
+  let gateUnlocked = false;
+  let savedAudio = { musicOn: true, soundOn: true };
+
+  function checkGatePassword(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    let h1 = 2166136261 >>> 0;
+    let h2 = 5381 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (((h2 << 5) + h2) + c) >>> 0;
+    }
+    return h1 === 4133557932 && h2 === 207013226;
+  }
+
   function loadProfile() {
     try {
       const raw = localStorage.getItem('dougie_cup_v1');
       if (!raw) return;
       const saved = JSON.parse(raw);
+      if (saved.gateUnlocked === true) gateUnlocked = true;
       if (saved.customTeam) {
         const ct = saved.customTeam;
         if (typeof ct.name === 'string' && ct.name.trim()) customTeam.name = ct.name.slice(0, 18);
@@ -2392,15 +2478,28 @@
       if (saved.diff && DIFFS[saved.diff]) ui.diff = saved.diff;
       if (saved.touchSideV4 === 'left' || saved.touchSideV4 === 'right') ui.touchSide = saved.touchSideV4;
       if (saved.touchVis === 'auto' || saved.touchVis === 'on' || saved.touchVis === 'off') ui.touchVis = saved.touchVis;
+      if (typeof saved.musicOn === 'boolean') savedAudio.musicOn = saved.musicOn;
+      if (typeof saved.soundOn === 'boolean') savedAudio.soundOn = saved.soundOn;
+      if (typeof saved.selectedTeamId === 'string' && getAllTeams().some(t => t.id === saved.selectedTeamId)) {
+        ui.selectedTeamId = saved.selectedTeamId;
+      }
+      if (saved.mode === 'playoff' || saved.mode === 'quick' || saved.mode === 'mp') {
+        ui.mode = saved.mode;
+      }
     } catch (_) {}
   }
   function saveProfile() {
     try {
       localStorage.setItem('dougie_cup_v1', JSON.stringify({
+        gateUnlocked,
         cupsWon,
         diff: ui.diff,
         touchSideV4: ui.touchSide,
         touchVis: ui.touchVis,
+        musicOn: AudioEngine.isMusicOn(),
+        soundOn: AudioEngine.isSoundOn(),
+        selectedTeamId: ui.selectedTeamId,
+        mode: ui.mode,
         customTeam: {
           name: customTeam.name,
           short: customTeam.short,
@@ -3183,13 +3282,13 @@
   const PREVENT_KEYS = new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' ']);
 
   window.addEventListener('keydown', (e) => {
-    AudioEngine.unlock();
+    if (gateUnlocked) AudioEngine.unlock();
     const tag = document.activeElement ? document.activeElement.tagName : '';
     const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     if (!inInput && (PREVENT_KEYS.has(e.code) || PREVENT_KEYS.has(e.key))) {
       e.preventDefault();
     }
-    if (inInput) return;
+    if (inInput || !gateUnlocked) return;
 
     if (e.code === 'KeyP' || e.code === 'Escape') {
       if (ui.screen === 'play') {
@@ -3207,12 +3306,14 @@
       AudioEngine.setMusic(!AudioEngine.isMusicOn());
       AudioEngine.playClick();
       syncAudioButtons();
+      saveProfile();
       return;
     }
     if (e.code === 'KeyM' && !keys['KeyM']) {
       AudioEngine.setSound(!AudioEngine.isSoundOn());
       if (AudioEngine.isSoundOn()) AudioEngine.playClick();
       syncAudioButtons();
+      saveProfile();
       return;
     }
 
@@ -3301,8 +3402,8 @@
     }
   });
 
-  window.addEventListener('pointerdown', () => AudioEngine.unlock(), { passive: true });
-  window.addEventListener('touchstart', () => { AudioEngine.unlock(); enableTouchMode(); }, { passive: true });
+  window.addEventListener('pointerdown', () => { if (gateUnlocked) AudioEngine.unlock(); }, { passive: true });
+  window.addEventListener('touchstart', () => { if (gateUnlocked) AudioEngine.unlock(); enableTouchMode(); }, { passive: true });
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (btn) btn.blur();
@@ -5747,7 +5848,10 @@
   // 11. UI RENDERING & FLOW
   // =========================================================================
   function setScreen(name) {
+    if (!gateUnlocked && name !== 'gate') name = 'gate';
     ui.screen = name;
+    const gateEl = document.getElementById('screen-gate');
+    if (gateEl) gateEl.classList.toggle('hidden', name !== 'gate');
     document.getElementById('screen-title').classList.toggle('hidden', name !== 'title');
     document.getElementById('screen-custom').classList.toggle('hidden', name !== 'custom');
     document.getElementById('screen-bracket').classList.toggle('hidden', name !== 'bracket');
@@ -5804,7 +5908,7 @@
       card.innerHTML = `
         <div class="card-stripe" style="background:linear-gradient(90deg, ${t.primary} 50%, ${t.secondary} 50%);"></div>
         <div class="card-top">
-          <div class="card-badge" style="background:${t.primary};border:2px solid ${t.secondary};">${t.emoji}</div>
+          <div class="card-badge" style="background:${t.primary};border:2px solid ${t.secondary};">${escapeHtml(t.emoji)}</div>
           <div style="min-width:0;">
             <div class="card-name">${escapeHtml(t.name)}</div>
             <div class="card-arena">🏟️ ${arena.name}</div>
@@ -5827,6 +5931,7 @@
         }
         AudioEngine.playClick();
         ui.selectedTeamId = t.id;
+        saveProfile();
         renderTeamGrid();
         populateQuickSelects();
         previewTeamArena(t);
@@ -5937,9 +6042,8 @@
     customTeam.secondary = draftCustom.secondary;
     customTeam.arenaId = document.getElementById('cust-arena').value;
     customTeam.roster[0] = { name: sName, num: numVal };
-    saveProfile();
-
     ui.selectedTeamId = 'custom';
+    saveProfile();
     renderTeamGrid();
     populateQuickSelects();
     previewTeamArena(customTeam);
@@ -6202,6 +6306,33 @@
   // 12. EVENT LISTENERS & MAIN LOOP
   // =========================================================================
   function bindUIEvents() {
+    // Password Gate
+    const gateForm = document.getElementById('gate-form');
+    const gateInput = document.getElementById('gate-input');
+    const gateErr = document.getElementById('gate-err');
+    if (gateForm && gateInput) {
+      gateForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (checkGatePassword(gateInput.value)) {
+          gateUnlocked = true;
+          if (gateErr) gateErr.textContent = '';
+          gateInput.value = '';
+          gateInput.blur();
+          AudioEngine.unlock();
+          AudioEngine.playClick();
+          saveProfile();
+          previewTeamArena(getTeamById(ui.selectedTeamId));
+          setScreen('title');
+        } else {
+          if (gateErr) gateErr.textContent = 'Wrong password';
+          gateForm.classList.remove('shake');
+          void gateForm.offsetWidth;
+          gateForm.classList.add('shake');
+          gateInput.select();
+        }
+      });
+    }
+
     // Mode toggle
     document.querySelectorAll('#mode-toggle .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -6209,6 +6340,7 @@
         ui.mode = btn.dataset.mode;
         document.querySelectorAll('#mode-toggle .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
         updateModeUI();
+        saveProfile();
       });
     });
 
@@ -6217,7 +6349,8 @@
       btn.addEventListener('click', () => {
         AudioEngine.playClick();
         ui.diff = btn.dataset.diff;
-        document.querySelectorAll('#diff-toggle .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+        applySettings();
+        saveProfile();
       });
     });
 
@@ -6309,8 +6442,8 @@
     document.getElementById('btn-skate-out').addEventListener('click', () => { AudioEngine.playClick(); launchActivePlayoffGame(); });
 
     // Audio toggles
-    const toggleMusic = () => { AudioEngine.unlock(); AudioEngine.setMusic(!AudioEngine.isMusicOn()); AudioEngine.playClick(); syncAudioButtons(); };
-    const toggleSound = () => { AudioEngine.unlock(); AudioEngine.setSound(!AudioEngine.isSoundOn()); if (AudioEngine.isSoundOn()) AudioEngine.playClick(); syncAudioButtons(); };
+    const toggleMusic = () => { AudioEngine.unlock(); AudioEngine.setMusic(!AudioEngine.isMusicOn()); AudioEngine.playClick(); syncAudioButtons(); saveProfile(); };
+    const toggleSound = () => { AudioEngine.unlock(); AudioEngine.setSound(!AudioEngine.isSoundOn()); if (AudioEngine.isSoundOn()) AudioEngine.playClick(); syncAudioButtons(); saveProfile(); };
     document.getElementById('btn-title-music').addEventListener('click', toggleMusic);
     document.getElementById('btn-title-sound').addEventListener('click', toggleSound);
     document.getElementById('btn-hud-music').addEventListener('click', toggleMusic);
@@ -6431,6 +6564,9 @@
 
   // Boot
   loadProfile();
+  AudioEngine.setMusic(savedAudio.musicOn);
+  AudioEngine.setSound(savedAudio.soundOn);
+  document.querySelectorAll('#mode-toggle .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === ui.mode));
   initStadiumProps();
   renderTeamGrid();
   populateQuickSelects();
@@ -6440,8 +6576,15 @@
   initTouchControls();
   applySettings();
   initPWA();
-  previewTeamArena(customTeam);
-  setScreen('title');
+  if (gateUnlocked) {
+    previewTeamArena(getTeamById(ui.selectedTeamId));
+    setScreen('title');
+  } else {
+    const startTeam = getTeamById(ui.selectedTeamId);
+    const opp = LEAGUE_TEAMS.find(t => t.id !== startTeam.id) || LEAGUE_TEAMS[0];
+    startMatch(startTeam, opp, getArenaById(startTeam.arenaId), { isDemo: true });
+    setScreen('gate');
+  }
   requestAnimationFrame(gameLoop);
 })();
 </script>
