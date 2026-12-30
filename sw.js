@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dougie-cup-pwa-v2';
+const CACHE_NAME = 'dougie-cup-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

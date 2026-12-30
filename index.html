@@ -946,6 +946,27 @@
     pointer-events: none;
   }
 
+  /* Left-Hand Skate Mode (Left Thumb = Skate, Right Thumb = Shoot/Pass) */
+  body.touch-left-skate #touch-stick-zone { right: auto; left: 0; }
+  body.touch-left-skate .touch-stick-hint { right: auto; left: max(12px, 2.2%); }
+  body.touch-left-skate .touch-action-pad { left: auto; right: max(10px, 1.8%); flex-direction: row-reverse; }
+
+  .settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    width: 100%;
+    text-align: left;
+  }
+  .settings-group .seg-group {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .settings-group .seg-btn {
+    flex: 1;
+    text-align: center;
+  }
+
   /* Portrait Rotate Prompt */
   #rotate-overlay {
     display: none;
@@ -1030,6 +1051,7 @@
           </div>
           <button id="btn-title-music" class="btn-pill">🎵 Music ON</button>
           <button id="btn-title-sound" class="btn-pill">🔊 Sound ON</button>
+          <button id="btn-title-settings" class="btn-pill">⚙️ Settings</button>
           <button id="btn-install" class="btn-pill hidden">📲 Install App</button>
         </div>
       </div>
@@ -1172,8 +1194,42 @@
         <div class="result-headline" style="font-size:2em;">GAME PAUSED</div>
         <div class="btn-row" style="flex-direction:column;width:100%;">
           <button id="btn-pause-resume" class="cta-gold" style="width:100%;">RESUME GAME</button>
+          <button id="btn-pause-settings" class="cta-secondary" style="width:100%;">⚙️ Settings &amp; Controls</button>
           <button id="btn-pause-restart" class="cta-secondary" style="width:100%;">Restart Match</button>
           <button id="btn-pause-menu" class="cta-secondary" style="width:100%;">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="screen-settings" class="overlay hidden">
+      <div class="modal-card" style="width:min(540px,92%);">
+        <div class="modal-title">⚙️ GAME SETTINGS</div>
+        <div class="settings-group">
+          <span class="field-label">Difficulty</span>
+          <div class="seg-group" id="set-diff-toggle">
+            <button type="button" class="seg-btn diff-rookie active" data-diff="rookie">ROOKIE</button>
+            <button type="button" class="seg-btn diff-pro" data-diff="pro">PRO</button>
+            <button type="button" class="seg-btn diff-allstar" data-diff="allstar">ALL-STAR</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <span class="field-label">Touch Controls Layout (Switch Left / Right)</span>
+          <div class="seg-group" id="set-side-toggle">
+            <button type="button" class="seg-btn active" data-side="right">🕹️ Right Skate · Left Buttons</button>
+            <button type="button" class="seg-btn" data-side="left">🕹️ Left Skate · Right Buttons</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <span class="field-label">On-Screen Touch Controls</span>
+          <div class="seg-group" id="set-vis-toggle">
+            <button type="button" class="seg-btn active" data-vis="auto">Auto (Touch)</button>
+            <button type="button" class="seg-btn" data-vis="on">Always On</button>
+            <button type="button" class="seg-btn" data-vis="off">Off</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-settings-done" class="cta-gold">DONE</button>
         </div>
       </div>
     </div>
@@ -2084,12 +2140,17 @@
   const ui = {
     mode: 'playoff',       // 'playoff' | 'quick'
     diff: 'rookie',        // 'rookie' | 'pro' | 'allstar'
+    touchSide: 'right',    // 'right' (right thumb skate) | 'left' (left thumb skate)
+    touchVis: 'auto',      // 'auto' | 'on' | 'off'
+    settingsReturn: 'title',
     selectedTeamId: 'custom',
     quickOppId: 'dragons',
     quickArenaId: 'opponent',
-    screen: 'title',       // 'title' | 'custom' | 'bracket' | 'play' | 'pause' | 'result'
+    screen: 'title',       // 'title' | 'custom' | 'bracket' | 'play' | 'pause' | 'settings' | 'result'
     bracket: null
   };
+
+  let detectedTouch = false;
 
   const keys = Object.create(null);
   let spaceHoldTime = 0;
@@ -2127,12 +2188,18 @@
         if (ct.jerseyNum) customTeam.roster[0].num = Math.max(1, Math.min(99, parseInt(ct.jerseyNum, 10) || 10));
       }
       if (typeof saved.cupsWon === 'number' && saved.cupsWon > 0) cupsWon = saved.cupsWon;
+      if (saved.diff && DIFFS[saved.diff]) ui.diff = saved.diff;
+      if (saved.touchSide === 'left' || saved.touchSide === 'right') ui.touchSide = saved.touchSide;
+      if (saved.touchVis === 'auto' || saved.touchVis === 'on' || saved.touchVis === 'off') ui.touchVis = saved.touchVis;
     } catch (_) {}
   }
   function saveProfile() {
     try {
       localStorage.setItem('dougie_cup_v1', JSON.stringify({
         cupsWon,
+        diff: ui.diff,
+        touchSide: ui.touchSide,
+        touchVis: ui.touchVis,
         customTeam: {
           name: customTeam.name,
           short: customTeam.short,
@@ -2145,6 +2212,31 @@
         }
       }));
     } catch (_) {}
+  }
+  function applySettings() {
+    document.body.classList.toggle('touch-left-skate', ui.touchSide === 'left');
+    const showTouch = ui.touchVis === 'on' || (ui.touchVis === 'auto' && detectedTouch);
+    document.body.classList.toggle('touch-mode', showTouch);
+
+    document.querySelectorAll('#diff-toggle .seg-btn, #set-diff-toggle .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.diff === ui.diff);
+    });
+    document.querySelectorAll('#set-side-toggle .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.side === ui.touchSide);
+    });
+    document.querySelectorAll('#set-vis-toggle .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.vis === ui.touchVis);
+    });
+
+    const tLeg = document.querySelector('.touch-legend');
+    if (tLeg) {
+      const skateSide = ui.touchSide === 'left' ? 'Left Thumb' : 'Right Thumb';
+      const btnSide = ui.touchSide === 'left' ? 'Right Big Button' : 'Left Big Button';
+      tLeg.innerHTML =
+        `<span>🕹️ <strong>${skateSide}:</strong> Skate</span>` +
+        `<span>🔥 <strong>${btnSide}:</strong> Hold Shoot · Tap Check</span>` +
+        `<span>🏒 <strong>Blue Button:</strong> Pass / Switch</span>`;
+    }
   }
   function updateCupsBadge() {
     const el = document.getElementById('cups-won-badge');
@@ -2571,8 +2663,9 @@
   }
 
   function enableTouchMode() {
-    if (!document.body.classList.contains('touch-mode')) {
-      document.body.classList.add('touch-mode');
+    if (!detectedTouch) {
+      detectedTouch = true;
+      applySettings();
     }
   }
   if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
@@ -2850,25 +2943,31 @@
     if (!match.isDemo) AudioEngine.playSlapshot(chargeFrac, isFireball);
   }
 
-  function tryPlayerPass() {
-    const active = match.skaters[match.activeSkaterIdx];
-    const p = match.puck;
-    if (!active || p.carrier !== active) return;
+  function getBestPassTarget(active) {
+    if (!active) return null;
     const inp = getPlayerInputDir();
     const dirX = inp.moving ? inp.ix : Math.cos(active.angle);
     const dirY = inp.moving ? inp.iy : Math.sin(active.angle);
 
     let best = null, bestScore = -Infinity;
     for (let i = 0; i < 3; i++) {
-      if (i === match.activeSkaterIdx) continue;
       const mate = match.skaters[i];
-      if (mate.stunTimer > 0) continue;
+      if (!mate || mate === active || mate.stunTimer > 0) continue;
       const dx = mate.x - active.x, dy = mate.y - active.y;
       const dist = Math.hypot(dx, dy) || 1;
       const dot = (dx / dist) * dirX + (dy / dist) * dirY;
-      const score = dot * 2.0 - dist / 900;
+      // Favor teammate in aim direction + slightly favor offensive position
+      const score = (inp.moving ? dot * 2.4 : dot * 1.1) + (mate.x - active.x) / 900 - dist / 1400;
       if (score > bestScore) { bestScore = score; best = mate; }
     }
+    return best;
+  }
+
+  function tryPlayerPass() {
+    const active = match.skaters[match.activeSkaterIdx];
+    const p = match.puck;
+    if (!active || p.carrier !== active) return;
+    const best = getBestPassTarget(active);
     if (!best) return;
     passPuckTo(active, best, true);
   }
@@ -2876,21 +2975,22 @@
   function passPuckTo(fromSkater, toSkater, switchControl) {
     const p = match.puck;
     if (p.carrier !== fromSkater) return;
-    const leadX = toSkater.x + toSkater.vx * 0.22;
-    const leadY = toSkater.y + toSkater.vy * 0.22;
+    const leadX = toSkater.x + toSkater.vx * 0.14;
+    const leadY = toSkater.y + toSkater.vy * 0.14;
     const ang = Math.atan2(leadY - p.y, leadX - p.x);
+    fromSkater.angle = ang;
     p.carrier = null;
-    p.vx = Math.cos(ang) * 640;
-    p.vy = Math.sin(ang) * 640;
+    p.vx = Math.cos(ang) * 700;
+    p.vy = Math.sin(ang) * 700;
     p.fireball = false;
     p.lastTouchSide = fromSkater.side;
     p.lastScorer = fromSkater;
-    p.shootLock = 0.08;
-    fromSkater.pickupCd = 0.28;
-    if (switchControl && toSkater.side === 0) {
-      const idx = match.skaters.indexOf(toSkater);
-      if (idx >= 0) match.activeSkaterIdx = idx;
-    }
+    p.shootLock = 0.06;
+    p.passTarget = toSkater;
+    p.passTimer = 0.72;
+    p.passSwitch = !!switchControl;
+    fromSkater.pickupCd = 0.3;
+    spawnBurst(p.x, p.y, '#38bdf8', 7, 130);
     if (!match.isDemo) AudioEngine.playPass();
   }
 
@@ -2958,7 +3058,7 @@
 
     updateAmbientFX(dt);
 
-    if (ui.screen === 'pause') return;
+    if (ui.screen === 'pause' || (ui.screen === 'settings' && ui.settingsReturn === 'pause')) return;
     if (ui.screen === 'result') {
       updateFireworks(dt);
       return;
@@ -3443,12 +3543,16 @@
         }
       }
 
-      // Shoot decisively in the slot (or when holding too long in offensive zone)
+      // Shoot decisively in the slot (or when reaching the target point / holding too long)
+      const tx = oppNetX - attackDir * 145;
+      const ty = RINK.cy + s.laneSign * 64;
+      const distToTarget = Math.hypot(tx - s.x, ty - s.y);
       const shootChance60 = match.isDemo ? 0.035 : d.cpuShoot;
       const shootDist = match.isDemo ? 420 : d.cpuShootDist;
-      const inHighSlot = distToGoal < 215 && Math.abs(s.y - RINK.cy) < 115;
+      const inHighSlot = distToGoal < 220 && Math.abs(s.y - RINK.cy) < 120;
       const shootProb = 1 - Math.pow(1 - (inHighSlot ? shootChance60 * 3.5 : shootChance60), dt * 60);
-      if ((distToGoal < shootDist && Math.random() < shootProb) || (distToGoal < 290 && s.aiHoldTimer > 1.7)) {
+      if (distToTarget < 48 || distToGoal < 195 || (distToGoal < shootDist && Math.random() < shootProb) || (distToGoal < 300 && s.aiHoldTimer > 1.5)) {
+        s.angle = Math.atan2(RINK.cy - s.y, oppNetX - s.x);
         const frac = d.cpuShootMin + Math.random() * (d.cpuShootMax - d.cpuShootMin);
         s.aiHoldTimer = 0;
         fireShot(s, frac, false);
@@ -3456,8 +3560,6 @@
       }
 
       // Drive smoothly into the slot along a stable lane (no center-line oscillation!)
-      const tx = oppNetX - attackDir * 145;
-      const ty = RINK.cy + s.laneSign * 64;
       let dx = tx - s.x, dy = ty - s.y;
       const len = Math.hypot(dx, dy) || 1;
       dx /= len; dy /= len;
@@ -3613,9 +3715,14 @@
     const d = DIFFS[ui.diff];
     if (p.shootLock > 0) p.shootLock = Math.max(0, p.shootLock - dt);
     if (p.hitPostTimer > 0) p.hitPostTimer = Math.max(0, p.hitPostTimer - dt);
+    if (p.passTimer > 0) {
+      p.passTimer = Math.max(0, p.passTimer - dt);
+      if (p.passTimer <= 0) { p.passTarget = null; p.passSwitch = false; }
+    }
 
     // If carried, snap puck to stick tip
     if (p.carrier) {
+      p.passTarget = null; p.passTimer = 0; p.passSwitch = false;
       const c = p.carrier;
       if (c.stunTimer > 0) {
         p.carrier = null;
@@ -3652,6 +3759,26 @@
         constrainCircleToRink(p, false);
         p.trail.length = 0;
         return;
+      }
+    }
+
+    // Magnetic tape-to-tape pass assist toward target teammate
+    if (p.passTarget && p.passTimer > 0 && p.passTarget.stunTimer <= 0) {
+      const t = p.passTarget;
+      const dx = t.x - p.x, dy = t.y - p.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const spd = Math.hypot(p.vx, p.vy);
+      if (spd > 180) {
+        const desiredVx = (dx / dist) * spd;
+        const desiredVy = (dy / dist) * spd;
+        const blend = Math.min(1, dt * 6.5);
+        p.vx += (desiredVx - p.vx) * blend;
+        p.vy += (desiredVy - p.vy) * blend;
+      }
+      if (p.passSwitch && t.side === 0 && dist < 95) {
+        const idx = match.skaters.indexOf(t);
+        if (idx >= 0) match.activeSkaterIdx = idx;
+        p.passSwitch = false;
       }
     }
 
@@ -4134,8 +4261,35 @@
       drawLightningBeam(ctx, b.x1, b.y1, b.x2, b.y2, b.timer / 0.36);
     }
 
-    // 8. Goalies & Skaters
+    // 8. Goalies, Pass Target Indicator & Skaters
     for (const g of match.goalies) drawGoalie(ctx, g);
+    if (!match.isDemo && match.phase === 'play' && ui.screen === 'play') {
+      const act = match.skaters[match.activeSkaterIdx];
+      if (act && match.puck && match.puck.carrier === act) {
+        const tgt = getBestPassTarget(act);
+        if (tgt) {
+          ctx.save();
+          ctx.translate(tgt.x, tgt.y);
+          const pulse = 1 + 0.08 * Math.sin(arenaTime * 10);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, (tgt.r + 9) * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.font = '900 10px "Segoe UI", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+          ctx.lineWidth = 3;
+          ctx.strokeText('PASS', 0, -tgt.r - 15);
+          ctx.fillText('PASS', 0, -tgt.r - 15);
+          ctx.restore();
+        }
+      }
+    }
     for (let i = 0; i < match.skaters.length; i++) {
       drawSkater(ctx, match.skaters[i], !match.isDemo && i === match.activeSkaterIdx);
     }
@@ -4822,8 +4976,10 @@
     document.getElementById('screen-title').classList.toggle('hidden', name !== 'title');
     document.getElementById('screen-custom').classList.toggle('hidden', name !== 'custom');
     document.getElementById('screen-bracket').classList.toggle('hidden', name !== 'bracket');
-    document.getElementById('hud').classList.toggle('hidden', name !== 'play' && name !== 'pause');
+    const showHud = name === 'play' || name === 'pause' || (name === 'settings' && ui.settingsReturn === 'pause');
+    document.getElementById('hud').classList.toggle('hidden', !showHud);
     document.getElementById('screen-pause').classList.toggle('hidden', name !== 'pause');
+    document.getElementById('screen-settings').classList.toggle('hidden', name !== 'settings');
     document.getElementById('screen-result').classList.toggle('hidden', name !== 'result');
     const tc = document.getElementById('touch-controls');
     if (tc) tc.classList.toggle('active', name === 'play');
@@ -5288,10 +5444,50 @@
     document.getElementById('btn-hud-music').addEventListener('click', toggleMusic);
     document.getElementById('btn-hud-sound').addEventListener('click', toggleSound);
 
-    // HUD & Pause buttons
+    // HUD, Pause & Settings buttons
     document.getElementById('btn-hud-pause').addEventListener('click', () => { AudioEngine.playClick(); setScreen('pause'); });
     document.getElementById('btn-hud-menu').addEventListener('click', () => { AudioEngine.playClick(); returnToMenu(); });
     document.getElementById('btn-pause-resume').addEventListener('click', () => { AudioEngine.playClick(); setScreen('play'); });
+    document.getElementById('btn-pause-settings').addEventListener('click', () => {
+      AudioEngine.playClick();
+      ui.settingsReturn = 'pause';
+      applySettings();
+      setScreen('settings');
+    });
+    document.getElementById('btn-title-settings').addEventListener('click', () => {
+      AudioEngine.playClick();
+      ui.settingsReturn = 'title';
+      applySettings();
+      setScreen('settings');
+    });
+    document.getElementById('btn-settings-done').addEventListener('click', () => {
+      AudioEngine.playClick();
+      setScreen(ui.settingsReturn || 'title');
+    });
+    document.querySelectorAll('#set-diff-toggle .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioEngine.playClick();
+        ui.diff = btn.dataset.diff;
+        applySettings();
+        saveProfile();
+      });
+    });
+    document.querySelectorAll('#set-side-toggle .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioEngine.playClick();
+        ui.touchSide = btn.dataset.side;
+        applySettings();
+        saveProfile();
+      });
+    });
+    document.querySelectorAll('#set-vis-toggle .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioEngine.playClick();
+        ui.touchVis = btn.dataset.vis;
+        applySettings();
+        saveProfile();
+      });
+    });
     document.getElementById('btn-pause-restart').addEventListener('click', () => {
       AudioEngine.playClick();
       setScreen('play');
@@ -5363,6 +5559,7 @@
   updateCupsBadge();
   bindUIEvents();
   initTouchControls();
+  applySettings();
   initPWA();
   previewTeamArena(customTeam);
   setScreen('title');
